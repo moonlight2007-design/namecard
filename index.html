@@ -125,9 +125,9 @@ input[type=range]{width:100%;accent-color:var(--fg)}
 body{margin:0;overflow:hidden}
 [hidden]{display:none!important}
 .scene{position:fixed;inset:0;perspective:1600px}
-.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.4,.1,.2,1)}
+.card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.45,.05,.25,1)}
 .card.flipped{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:visibility 0s .35s}
+.face{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;background:var(--bg);-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:visibility 0s .7s}
 .front{cursor:pointer}
 .front:focus-visible{outline:2px solid var(--fg);outline-offset:-4px}
 .back{transform:rotateY(180deg)}
@@ -164,8 +164,13 @@ body{margin:0;overflow:hidden}
 .icon{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:3;width:44px;height:44px;padding:0;border:0;background:transparent;color:#b9b8b6;font-size:20px;cursor:pointer}
 .bedit{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:3;color:#f2f1ee;border-color:#6a696b}
 .side{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
-.trips{height:44px;margin:0 20px;display:flex;flex-wrap:wrap;gap:0 14px;justify-content:center;align-content:center;overflow-y:auto;font-size:12px;color:#ece4cc;letter-spacing:.08em}
-.trips span{animation:rise .5s both}
+.tripw{position:relative;height:56px;margin:0 20px;z-index:4}
+.trips{position:absolute;left:0;right:0;bottom:4px;height:48px;overflow:hidden;display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:center;align-content:center;font-size:12px;line-height:22px;color:#ece4cc;letter-spacing:.06em}
+.trips span{animation:rise .5s both;white-space:nowrap}
+.trips button{font:inherit;font-size:11px;line-height:22px;padding:0 10px;border:1px solid #6a696b;border-radius:999px;background:transparent;color:#f2f1ee;cursor:pointer;white-space:nowrap}
+.trips.open{height:auto;max-height:52vh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px;gap:8px 16px;align-content:flex-start;background:rgba(35,34,36,.96);border:1px solid #4a494b;border-radius:16px;font-size:13px}
+.trips.open span{animation:none}
+.trips .th{flex-basis:100%;display:flex;justify-content:space-between;align-items:center;color:#a5a4a7;font-size:11px}
 .dial{position:relative;height:120px;margin:0 24px;border-top:1px solid #4a494b}
 .dial::before{content:"";position:absolute;left:0;right:0;top:40px;height:40px;border-radius:10px;background:#3b3a3c}
 .wheel{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
@@ -246,7 +251,7 @@ body{margin:0;overflow:hidden}
   <div class="bwrap" id="bwrap"><div class="bin">
     <div class="net" id="net" aria-label="興味と活動のネットワーク"></div>
     <div class="side">
-      <div class="trips" id="trips" aria-live="polite"></div>
+      <div class="tripw"><div class="trips" id="trips" aria-live="polite"></div></div>
       <div class="dial"><div class="wheel" id="wheel" tabindex="0" aria-label="年と住んだ場所"></div></div>
       <div class="foot2"><a class="talk" id="send" href="#">興味がある方、会って話しましょう　→</a><span class="addr mono" id="mail"></span></div>
     </div>
@@ -988,8 +993,31 @@ function paint(){
   else if(byYear&&y&&y.nodeIds.length){lit={};y.nodeIds.forEach(function(i){lit[i]=1;});}
   Object.keys(nodeEls).forEach(function(id){var c=nodeEls[id].classList;c.toggle("on",!!(lit&&lit[id]));c.toggle("off",!!(lit&&!lit[id]));c.toggle("me",sel===id);nodeEls[id].setAttribute("aria-pressed",String(sel===id));});
   lineEls.forEach(function(x){var l=x[0],on=sel?(l[0]===sel||l[1]===sel):!!(lit&&lit[l[0]]&&lit[l[1]]);x[1].style.opacity=on?.9:lit?.06:.2;});
-  var box=$("#trips"),key=byYear&&y?y.id+y.trips.join():"";
-  if(box.dataset.key!==key){box.dataset.key=key;box.textContent="";if(key)y.trips.forEach(function(t){var s=document.createElement("span");s.textContent=t;box.appendChild(s);});}
+  renderTrips(byYear&&y?y:null);
+}
+var tripsOpen=false,tripsYear="";
+function renderTrips(y){
+  var box=$("#trips"),id=y?y.id+"|"+y.trips.join():"";
+  if(id!==tripsYear){tripsYear=id;tripsOpen=false;}
+  var key=id+"|"+tripsOpen+"|"+box.parentNode.clientWidth;
+  if(box.dataset.key===key)return;
+  box.dataset.key=key;box.textContent="";box.classList.toggle("open",!!(y&&tripsOpen));box.scrollTop=0;
+  if(!y)return;
+  var list=[];y.trips.forEach(function(t){t.split(/[\s・･\/／]+/).forEach(function(x){if(x)list.push(x);});});
+  function span(t){var s=document.createElement("span");s.textContent=t;box.appendChild(s);return s;}
+  function button(label,open){
+    var b=document.createElement("button");b.type="button";b.textContent=label;
+    b.addEventListener("click",function(e){e.stopPropagation();tripsOpen=open;renderTrips(y);});return b;
+  }
+  if(tripsOpen){
+    var h=document.createElement("div");h.className="th";h.appendChild(document.createTextNode(y.year+"　"+y.place+"の頃に旅した場所（"+list.length+"）"));h.appendChild(button("閉じる",false));box.appendChild(h);
+    list.forEach(span);return;
+  }
+  var spans=list.map(span);
+  if(box.scrollHeight<=box.clientHeight+1)return;
+  var more=button("",true);box.appendChild(more);
+  var hidden=0;
+  do{box.removeChild(spans.pop());hidden++;more.textContent="ほか"+hidden+"か所";}while(spans.length&&box.scrollHeight>box.clientHeight+1);
 }
 var wheel=$("#wheel"),ITEM=40,scrollTimer=0;
 function markYear(){Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===year));});}
@@ -1098,7 +1126,7 @@ function flip(on){
   flipped=on;card.classList.toggle("flipped",on);
   front.inert=on;back.inert=!on;
   if(on){sel="";byYear=false;year=-1;renderBack();}
-  setTimeout(function(){(on?$("#flipBack"):front).focus({preventScroll:true});},380);
+  setTimeout(function(){(on?$("#flipBack"):front).focus({preventScroll:true});},1450);
 }
 front.addEventListener("click",function(e){
   if(e.target.closest("#rail,a,button,input")||Date.now()-lastDrag<350)return;
@@ -1108,7 +1136,8 @@ front.addEventListener("click",function(e){
 front.addEventListener("keydown",function(e){if(e.target===front&&(e.key==="Enter"||e.key===" ")){e.preventDefault();flip(true);}});
 /* 裏面は何もない所で表へ。点や年を選んでいる場合は、まず解除する */
 back.addEventListener("click",function(e){
-  if(e.target.closest("button,a,.dial,.addr"))return;
+  if(e.target.closest("button,a,.dial,.addr,.trips.open"))return;
+  if(tripsOpen){tripsOpen=false;paint();return;}
   if(String(window.getSelection()))return;
   if(sel||byYear){sel="";byYear=false;paint();return;}
   flip(false);
