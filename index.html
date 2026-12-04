@@ -185,7 +185,7 @@ body{margin:0;overflow:hidden}
 .addr{display:block;font-size:10px;color:#8d8c8f;user-select:all}
 @media (min-width:760px){.bin{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto}.net{grid-row:1/3}.side{justify-content:flex-end;padding-bottom:20vh}}
 /* edit tabs */
-.tabs{display:flex;gap:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
 .tabs .btn[aria-selected="true"],.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .tabp{display:flex;flex-direction:column;gap:18px}
 .tabp[hidden]{display:none}
@@ -295,6 +295,7 @@ body{background:#232224}
       <button class="btn" type="button" role="tab" data-tab="now" aria-selected="true">いま</button>
       <button class="btn" type="button" role="tab" data-tab="words" aria-selected="false">言葉</button>
       <button class="btn" type="button" role="tab" data-tab="years" aria-selected="false">年表</button>
+      <button class="btn" type="button" role="tab" data-tab="gravity" aria-selected="false">重力</button>
     </div>
     <div class="tabp" id="tab-now">
 
@@ -341,6 +342,12 @@ body{background:#232224}
       <p class="hint">「重力」は公開面に出ません。同じ重力の言葉は近くに集まります。</p>
       <div class="actions"><button class="btn" id="addWord" type="button">言葉を追加</button></div>
       <div id="wordRows"></div>
+    </div>
+    <div class="tabp" id="tab-gravity" hidden>
+      <p class="hint">重力の名前は公開面に表示されません。同じ重力の言葉が近くに集まります。</p>
+      <p class="hint" id="gravOld" hidden><strong>重力を編集するには、GASのコードを更新して新バージョンをデプロイしてください。</strong></p>
+      <div class="actions"><button class="btn" id="addGrav" type="button">重力を追加</button></div>
+      <div id="gravRows"></div>
     </div>
     <div class="tabp" id="tab-years" hidden>
       <p class="hint">住民票を置いた場所が基本です。旅した場所は「、」か改行で区切ります。</p>
@@ -927,13 +934,18 @@ function frame(now){
 }
 
 /* back face: network (auto layout from hidden gravity), year dial */
-var DOMAINS=[["body","身体",.80,.74],["play","遊び",.76,.46],["travel","旅",.28,.85],["learn","学び",.24,.14],["work","仕事",.80,.15],["inner","内面",.18,.52]];
+var DEFAULT_GRAVITY=[["body","身体",.80,.74],["play","遊び",.76,.46],["travel","旅",.28,.85],["learn","学び",.24,.14],["work","仕事",.80,.15],["inner","内面",.18,.52],["food","食",.56,.92],["art","アート",.50,.36]]
+  .map(function(d){return {id:d[0],name:d[1],x:d[2],y:d[3]};});
+var SPOTS=[[.2,.14,"左上"],[.5,.12,"上"],[.8,.14,"右上"],[.18,.5,"左"],[.5,.5,"中央"],[.82,.5,"右"],[.2,.88,"左下"],[.5,.9,"下"],[.8,.86,"右下"]];
+var gravityReady=true;
 var SEED={"words":[{"id":"w1","label":"北海道大学","domains":["learn"],"links":["w2","w20"],"hot":false},{"id":"w2","label":"化学","domains":["learn"],"links":["w3"],"hot":false},{"id":"w3","label":"数学","domains":["learn"],"links":["w4","w5"],"hot":false},{"id":"w4","label":"物理","domains":["learn"],"links":[],"hot":false},{"id":"w5","label":"ZEN大学","domains":["learn"],"links":["w8","w23"],"hot":false},{"id":"w6","label":"DX","domains":["work"],"links":["w16"],"hot":false},{"id":"w7","label":"法人営業","domains":["work"],"links":["w6","w2"],"hot":false},{"id":"w8","label":"AI社会における生き方","domains":["work"],"links":["w23"],"hot":false},{"id":"w9","label":"ジャグリング","domains":["body"],"links":["w3","w4","w19"],"hot":false},{"id":"w10","label":"宗教観","domains":["inner"],"links":["w4","w13"],"hot":false},{"id":"w11","label":"現代アート","domains":["inner"],"links":["w10","w12"],"hot":false},{"id":"w12","label":"シンプル","domains":["inner"],"links":[],"hot":false},{"id":"w13","label":"座禅","domains":["inner"],"links":["w14","w12"],"hot":false},{"id":"w14","label":"サウナ・銭湯","domains":["inner"],"links":["w12"],"hot":false},{"id":"w15","label":"ドライブスルー婚","domains":["inner"],"links":["w12","w24"],"hot":false},{"id":"w16","label":"謎解き","domains":["play"],"links":["w17"],"hot":false},{"id":"w17","label":"レトロゲーム","domains":["play"],"links":[],"hot":false},{"id":"w18","label":"麻雀","domains":["play"],"links":["w3","w16","w17"],"hot":false},{"id":"w19","label":"大道芸","domains":["body"],"links":["w7"],"hot":false},{"id":"w20","label":"yosakoiソーラン","domains":["body"],"links":["w19","w21","w23"],"hot":false},{"id":"w21","label":"サッカー","domains":["body"],"links":["w22"],"hot":false},{"id":"w22","label":"フットサル","domains":["body"],"links":[],"hot":false},{"id":"w23","label":"地域活性化プログラム","domains":["travel"],"links":[],"hot":false},{"id":"w24","label":"旅行","domains":["travel"],"links":["w25","w27","w28"],"hot":false},{"id":"w25","label":"多拠点生活","domains":["travel"],"links":["w23"],"hot":false},{"id":"w26","label":"乗り物","domains":["travel"],"links":["w24","w25"],"hot":false},{"id":"w27","label":"B級スポット","domains":["travel"],"links":["w28"],"hot":false},{"id":"w28","label":"食べ歩き","domains":["travel"],"links":[],"hot":false}],"years":[{"id":"y1990","year":"1990","place":"小田原","trips":[],"nodeIds":[]},{"id":"y2001","year":"2001","place":"札幌","trips":[],"nodeIds":["w1","w2","w20"]},{"id":"y2007","year":"2007","place":"名古屋","trips":[],"nodeIds":["w7","w2"]},{"id":"y2015","year":"2015","place":"大阪","trips":[],"nodeIds":["w7"]},{"id":"y2017","year":"2017","place":"東京","trips":[],"nodeIds":["w7","w6"]},{"id":"y2025","year":"2025","place":"北京・上海","trips":[],"nodeIds":["w5","w3","w4","w8"]}]};
 var BKEY="murai-lp-back-v3",B=null,backRev=0,savedRev=0,flipped=false;
 var sel="",year=-1,byYear=false,userScroll=false,nodeEls={},lineEls=[];
 function validBack(d){return d&&Array.isArray(d.words)&&Array.isArray(d.years);}
 function cleanBack(d){
-  return {words:d.words.map(function(w){return {id:String(w.id),label:String(w.label||""),domains:(w.domains||[]).map(String),links:(w.links||[]).map(String),hot:!!w.hot};}),
+  var g=Array.isArray(d.domains)?d.domains:DEFAULT_GRAVITY;
+  return {domains:g.map(function(x){return {id:String(x.id),name:String(x.name||""),x:isFinite(x.x)?+x.x:.5,y:isFinite(x.y)?+x.y:.5};}),
+    words:d.words.map(function(w){return {id:String(w.id),label:String(w.label||""),domains:(w.domains||[]).map(String),links:(w.links||[]).map(String),hot:!!w.hot};}),
     years:d.years.map(function(y){return {id:String(y.id),year:String(y.year||""),place:String(y.place||""),trips:(y.trips||[]).map(String),nodeIds:(y.nodeIds||[]).map(String)};})};
 }
 try{B=JSON.parse(localStorage.getItem(BKEY));}catch(e){}
@@ -941,6 +953,7 @@ B=cleanBack(validBack(B)?B:SEED);
 function cacheBack(){try{localStorage.setItem(BKEY,JSON.stringify(B));}catch(e){}}
 function setBackData(d){
   if(!validBack(d))return;
+  gravityReady=Array.isArray(d.domains);
   var next=cleanBack(d);
   if(JSON.stringify(next)===JSON.stringify(B))return;
   B=next;year=-1;sel="";byYear=false;cacheBack();renderBack();
@@ -954,9 +967,9 @@ function pairs(words){
 }
 function layout(words,links,W,H){
   var P=words.map(function(w,i){
-    var a=DOMAINS.filter(function(d){return w.domains.indexOf(d[0])>=0;});
-    if(!a.length)a=[["","",.5,.5]];
-    var x=0,y=0;a.forEach(function(d){x+=d[2];y+=d[3];});
+    var a=B.domains.filter(function(d){return w.domains.indexOf(d.id)>=0;});
+    if(!a.length)a=[{x:.5,y:.5}];
+    var x=0,y=0;a.forEach(function(d){x+=d.x;y+=d.y;});
     var ang=i*2.39996,r=.11*(.35+((i*7)%10)/10);
     var tx=(x/a.length+Math.cos(ang)*r)*W,ty=(y/a.length+Math.sin(ang)*r)*H;
     var len=0;for(var c=0;c<w.label.length;c++)len+=w.label.charCodeAt(c)<256?7.2:12;
@@ -1100,13 +1113,32 @@ function item(id,title,fill,remove){
 }
 function linked(a,b){return a.links.indexOf(b.id)>=0||b.links.indexOf(a.id)>=0;}
 function buildBackForm(){
-  var wr=$("#wordRows"),yr=$("#yearRows");wr.textContent="";yr.textContent="";
+  var wr=$("#wordRows"),yr=$("#yearRows"),gr=$("#gravRows");wr.textContent="";yr.textContent="";gr.textContent="";
+  $("#gravOld").hidden=gravityReady;$("#addGrav").disabled=!gravityReady;
+  if(gravityReady)B.domains.forEach(function(g){
+    function count(){return B.words.filter(function(w){return w.domains.indexOf(g.id)>=0;}).length;}
+    gr.appendChild(item(g.id,function(){return (g.name||"（名前なし）")+"　"+count()+"語";},function(body,retitle){
+      body.appendChild(field("名前",g.name,function(v){g.name=v;retitle();}));
+      var set=chipSet("画面で集まる位置",SPOTS.map(function(p,k){return [k,p[2],function(){return Math.abs(g.x-p[0])<.01&&Math.abs(g.y-p[1])<.01;},function(){
+        g.x=p[0];g.y=p[1];setTimeout(buildBackForm,0);
+      }];}),[]);
+      body.appendChild(set);
+      body.appendChild(chipSet("この重力に入る言葉",B.words.filter(function(w){return w.label;}).map(function(w){
+        return [w.id,w.label,function(){return w.domains.indexOf(g.id)>=0;},function(){
+          var k=w.domains.indexOf(g.id);if(k>=0)w.domains.splice(k,1);else w.domains.push(g.id);retitle();
+        }];
+      }),[]));
+    },function(){
+      B.domains.splice(B.domains.indexOf(g),1);
+      B.words.forEach(function(w){w.domains=w.domains.filter(function(i){return i!==g.id;});});
+    }));
+  });
   B.words.forEach(function(w){
     wr.appendChild(item(w.id,function(){return (w.label||"（名前なし）")+(w.hot?"　● いま熱中":"");},function(body,retitle){
       body.appendChild(field("名前",w.label,function(v){w.label=v;retitle();}));
       var c=document.createElement("label");c.className="check";var x=document.createElement("input");x.type="checkbox";x.checked=w.hot;
       x.addEventListener("change",function(){w.hot=x.checked;retitle();backTouched();});c.appendChild(x);c.appendChild(document.createTextNode("いま熱中（大きく明滅）"));body.appendChild(c);
-      body.appendChild(chipSet("重力（複数可）",DOMAINS.map(function(d){return [d[0],d[1]];}),w.domains));
+      body.appendChild(chipSet("重力（複数可）",B.domains.filter(function(d){return d.name;}).map(function(d){return [d.id,d.name];}),w.domains));
       body.appendChild(chipSet("つなぐ言葉",B.words.filter(function(o){return o!==w&&o.label;}).map(function(o){
         return [o.id,o.label,function(){return linked(w,o);},function(){
           if(linked(w,o)){w.links=w.links.filter(function(i){return i!==o.id;});o.links=o.links.filter(function(i){return i!==w.id;});}
@@ -1128,11 +1160,17 @@ function buildBackForm(){
     },function(){B.years.splice(B.years.indexOf(y),1);}));
   });
 }
+$("#addGrav").addEventListener("click",function(){
+  if(B.domains.length>=20)return;
+  var best=SPOTS[4],far=-1;
+  SPOTS.forEach(function(p){var m=9;B.domains.forEach(function(g){m=Math.min(m,Math.hypot(g.x-p[0],g.y-p[1]));});if(m>far){far=m;best=p;}});
+  var g={id:newId("g"),name:"",x:best[0],y:best[1]};B.domains.unshift(g);openItems[g.id]=true;backTouched();buildBackForm();
+});
 $("#addWord").addEventListener("click",function(){var w={id:newId("w"),label:"",domains:[],links:[],hot:false};B.words.unshift(w);openItems[w.id]=true;backTouched();buildBackForm();});
 $("#addYear").addEventListener("click",function(){var y={id:newId("y"),year:String(new Date().getFullYear()),place:"",trips:[],nodeIds:[]};B.years.push(y);openItems[y.id]=true;backTouched();buildBackForm();});
 function showTab(name){
   document.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.tab===name));});
-  ["now","words","years"].forEach(function(n){$("#tab-"+n).hidden=n!==name;});
+  ["now","words","years","gravity"].forEach(function(n){$("#tab-"+n).hidden=n!==name;});
   if(name!=="now")buildBackForm();
 }
 document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab);});});
