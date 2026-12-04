@@ -344,7 +344,7 @@ body{background:#232224}
       <div id="wordRows"></div>
     </div>
     <div class="tabp" id="tab-gravity" hidden>
-      <p class="hint">重力の名前は公開面に表示されません。同じ重力の言葉が近くに集まります。</p>
+      <p class="hint">重力の名前は公開面に表示されません。同じ重力の言葉が近くに集まります。位置は、言葉が入っている重力の数に合わせて自動で決まります。</p>
       <p class="hint" id="gravOld" hidden><strong>重力を編集するには、GASのコードを更新して新バージョンをデプロイしてください。</strong></p>
       <div class="actions"><button class="btn" id="addGrav" type="button">重力を追加</button></div>
       <div id="gravRows"></div>
@@ -965,12 +965,37 @@ function pairs(words){
   words.forEach(function(w){w.links.forEach(function(t){var k=[w.id,t].sort().join("|");if(ids[t]&&t!==w.id&&!seen[k]){seen[k]=1;out.push([w.id,t]);}});});
   return out;
 }
+/* 重力の自動配置：言葉が入っている重力の数に合わせて均等に並べる。
+   7個までは一つの輪、8個以上は内側にも置く。共通の言葉やつながりが多い重力どうしは隣にする */
+function gravityAnchors(words,links){
+  var G=B.domains.filter(function(d){return words.some(function(w){return w.domains.indexOf(d.id)>=0;});});
+  var of={};words.forEach(function(w){of[w.id]=w.domains;});
+  var sh={};function add(a,b,v){if(a!==b){sh[a+"|"+b]=(sh[a+"|"+b]||0)+v;sh[b+"|"+a]=(sh[b+"|"+a]||0)+v;}}
+  words.forEach(function(w){for(var i=0;i<w.domains.length;i++)for(var j=i+1;j<w.domains.length;j++)add(w.domains[i],w.domains[j],2);});
+  links.forEach(function(l){(of[l[0]]||[]).forEach(function(a){(of[l[1]]||[]).forEach(function(b){add(a,b,1);});});});
+  function rel(a,b){return sh[a.id+"|"+b.id]||0;}
+  var n=G.length,ni=n<=7?0:Math.round(n*.25),out={};
+  var inner=G.slice().sort(function(a,b){function t(x){return G.reduce(function(s,y){return s+rel(x,y);},0);}return t(b)-t(a);}).slice(0,ni);
+  function chain(list){
+    var rest=list.slice(),res=rest.splice(0,1);
+    while(rest.length){var last=res[res.length-1],k=0;rest.forEach(function(g,i){if(rel(last,g)>rel(last,rest[k]))k=i;});res.push(rest.splice(k,1)[0]);}
+    return res;
+  }
+  function ring(list,rx,ry,offset){list.forEach(function(g,i){var a=offset+i*2*Math.PI/list.length;out[g.id]={x:.5+Math.cos(a)*rx,y:.5+Math.sin(a)*ry};});}
+  var outer=chain(G.filter(function(g){return inner.indexOf(g)<0;}));
+  if(n===1)out[G[0].id]={x:.5,y:.5};
+  else ring(outer,.34,.39,n===2?-Math.PI/2:n===4?-3*Math.PI/4:-Math.PI/2);
+  if(ni===1)out[inner[0].id]={x:.5,y:.5};else if(ni)ring(chain(inner),.13,.16,-Math.PI/2);
+  return out;
+}
 function layout(words,links,W,H){
+  var anchors=gravityAnchors(words,links);
   var P=words.map(function(w,i){
-    var a=B.domains.filter(function(d){return w.domains.indexOf(d.id)>=0;});
+    var a=w.domains.map(function(d){return anchors[d];}).filter(Boolean);
     if(!a.length)a=[{x:.5,y:.5}];
     var x=0,y=0;a.forEach(function(d){x+=d.x;y+=d.y;});
-    var ang=i*2.39996,r=.11*(.35+((i*7)%10)/10);
+    var few=Object.keys(anchors).length<=2;
+    var ang=i*2.39996,r=(few?.42*Math.sqrt((i+.5)/words.length):.11*(.35+((i*7)%10)/10));
     var tx=(x/a.length+Math.cos(ang)*r)*W,ty=(y/a.length+Math.sin(ang)*r)*H;
     var len=0;for(var c=0;c<w.label.length;c++)len+=w.label.charCodeAt(c)<256?7.2:12;
     var bw=Math.min(W-12,Math.max(44,len+(w.hot?14:4)));
@@ -993,6 +1018,26 @@ function layout(words,links,W,H){
       }
     }
     clampAll();
+  }
+  /* 仕上げに画面いっぱいへ広げる（拡大のみなので重なりは増えない） */
+  if(P.length>1){
+    var L=Math.min.apply(null,P.map(function(p){return p.x-p.w/2;})),R=Math.max.apply(null,P.map(function(p){return p.x+p.w/2;}));
+    var T=Math.min.apply(null,P.map(function(p){return p.y;})),Bm=Math.max.apply(null,P.map(function(p){return p.y;}));
+    var xs=P.map(function(p){return p.x;}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);
+    var sx=Math.max(1,Math.min((W-12-(R-L-(x1-x0)))/Math.max(1,x1-x0),1.5)),sy=Math.max(1,Math.min((H-88)/Math.max(1,Bm-T),1.6));
+    var cx=(x0+x1)/2,cy=(T+Bm)/2;
+    P.forEach(function(p){p.x=W/2+(p.x-cx)*sx;p.y=(58+H-30)/2+(p.y-cy)*sy;});
+    clampAll();
+    for(var n=0;n<200;n++){
+      for(var i=0;i<P.length;i++)for(var j=i+1;j<P.length;j++){
+        var a=P[i],b=P[j],ox=(a.w+b.w)/2+3-Math.abs(a.x-b.x),oy=37-Math.abs(a.y-b.y);
+        if(ox>0&&oy>0){
+          if(oy<ox*.9){var vy=(a.y<=b.y?-1:1)*oy*.5;a.y+=vy;b.y-=vy;}
+          else{var vx=(a.x<=b.x?-1:1)*ox*.5;a.x+=vx;b.x-=vx;a.y-=.4;b.y+=.4;}
+        }
+      }
+      clampAll();
+    }
   }
   return by;
 }
@@ -1119,10 +1164,6 @@ function buildBackForm(){
     function count(){return B.words.filter(function(w){return w.domains.indexOf(g.id)>=0;}).length;}
     gr.appendChild(item(g.id,function(){return (g.name||"（名前なし）")+"　"+count()+"語";},function(body,retitle){
       body.appendChild(field("名前",g.name,function(v){g.name=v;retitle();}));
-      var set=chipSet("画面で集まる位置",SPOTS.map(function(p,k){return [k,p[2],function(){return Math.abs(g.x-p[0])<.01&&Math.abs(g.y-p[1])<.01;},function(){
-        g.x=p[0];g.y=p[1];setTimeout(buildBackForm,0);
-      }];}),[]);
-      body.appendChild(set);
       body.appendChild(chipSet("この重力に入る言葉",B.words.filter(function(w){return w.label;}).map(function(w){
         return [w.id,w.label,function(){return w.domains.indexOf(g.id)>=0;},function(){
           var k=w.domains.indexOf(g.id);if(k>=0)w.domains.splice(k,1);else w.domains.push(g.id);retitle();
