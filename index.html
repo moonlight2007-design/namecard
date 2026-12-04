@@ -212,8 +212,8 @@ body{background:#232224}
 .front .rail .lbl{top:44px;bottom:auto}
 .front .handle{border-color:#ece4cc;background:#232224}.front .handle::after{background:#ece4cc}
 @media (min-width:760px){.front .pane.b{border-top:0;border-left:1px solid rgba(236,228,204,.55)}}
-.card.peek{animation:peek 1.8s ease-in-out}
-@keyframes peek{0%,100%{transform:rotateY(0)}45%{transform:rotateY(-18deg)}78%{transform:rotateY(2.5deg)}}
+.card.peek{animation:peek 3s ease-in-out}
+@keyframes peek{0%,100%{transform:rotateY(0)}50%{transform:rotateY(-7deg)}}
 .foot2{padding:2px 16px 14px}
 .foot2 .addr{display:inline-block;padding:14px 12px;font-size:14px;letter-spacing:.04em;color:#ece4cc;text-decoration:none;user-select:text}
 .foot2 .addr:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
@@ -915,13 +915,6 @@ function drawMap(now){
   /* 明確な観測位置を示す核は、拡散とともに薄れる */
   ctx.fillStyle="rgba(236,228,204,"+(0.92*(1-spread)).toFixed(3)+")";
   ctx.beginPath();ctx.arc(cx,cy,2.4,0,Math.PI*2);ctx.fill();
-  /* 点と点を結ぶネットワーク線 */
-  ctx.strokeStyle="#ece4cc";ctx.lineWidth=0.7;
-  var reach=Math.max(14,Math.min(70,sigma*0.7));
-  for(var a=0;a<70;a++)for(var b=a+1;b<70;b++){
-    var dx=pts[2*a]-pts[2*b],dy=pts[2*a+1]-pts[2*b+1],q=Math.sqrt(dx*dx+dy*dy);
-    if(q<reach){ctx.globalAlpha=0.22*(1-q/reach);ctx.beginPath();ctx.moveTo(pts[2*a],pts[2*a+1]);ctx.lineTo(pts[2*b],pts[2*b+1]);ctx.stroke();}
-  }
   ctx.globalAlpha=1;
 }
 
