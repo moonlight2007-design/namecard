@@ -219,6 +219,13 @@ body{background:#232224}
 .foot2 .addr:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
 .back:focus{outline:none}
 @media (prefers-reduced-motion: reduce){.card.peek{animation:none}}
+/* 案B */
+.front .stage{border:0;background:transparent}
+.front .pane.a,.front .pane.b{border:0}
+.front .pane.a,.front .pane.b{background:transparent}
+.front .stage>#map{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.front .pane{z-index:1}.front #flow{display:none}
+.front .out,.front .b .out{text-shadow:0 0 10px #232224,0 0 6px #232224}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -875,7 +882,6 @@ function resize(){
   W=r.width;H=r.height;
   cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
 }
-if(window.ResizeObserver){new ResizeObserver(resize).observe($("#paneA"));new ResizeObserver(resizeFlow).observe($("#paneB"));}
 window.addEventListener("resize",function(){resize();resizeFlow();});
 /* 抽象的な観測雲：地図や緯度経度の描画は行わない */
 function drawMap(now){
@@ -916,6 +922,52 @@ function drawMap(now){
   }
   ctx.globalAlpha=1;
 }
+
+/* 案B：一枚のキャンバス。点がほどけて流れる線になる高さ（広い画面では横位置）が、観測で動く */
+var stageEl=$("#stage"),field=[],lastB=0;
+(function(){for(var i=0;i<300;i++)field.push({x:Math.random(),y:Math.random(),g:Math.random()-.5,p:i*1.7});})();
+stageEl.insertBefore(cv,stageEl.firstChild);
+function resize(){
+  var r=stageEl.getBoundingClientRect();
+  dpr=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;
+  cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
+}
+function drawMap(now){
+  if(!W||!H)return;
+  var dt=lastB?Math.min(.05,(now-lastB)/1000):.016;lastB=now;if(reduce)dt=0;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var wide=window.matchMedia("(min-width:760px)").matches;
+  var mid=.8-tt*.6,band=.32,o=stageEl.getBoundingClientRect();
+  var boxes=[linesA,linesB].map(function(l){var r=l.getBoundingClientRect(),w=0;Array.prototype.forEach.call(l.querySelectorAll("span"),function(s){w=Math.max(w,s.offsetWidth);});return [r.left-o.left-12,r.top-o.top-10,r.left-o.left+w+16,r.bottom-o.top+10];});
+  function quiet(x,y){return boxes.some(function(b){return x>b[0]&&x<b[2]&&y>b[1]&&y<b[3];})?.25:1;}
+  ctx.strokeStyle="#ece4cc";ctx.fillStyle="#ece4cc";ctx.lineCap="round";
+  field.forEach(function(p){
+    var u=wide?p.x:p.y,k=clamp((u-mid)/band+.5,0,1);k=k*k*(3-2*k);
+    var ang=(-.42+p.g*(1-tt)*1.5)*k,sp=k*(14+34*tt);
+    p.x=(p.x+Math.cos(ang)*sp*dt/W+1)%1;if(!wide)p.y=(p.y+Math.sin(ang)*sp*dt/H+1)%1;
+    var x=p.x*W+(reduce?0:Math.sin(now/1700+p.p)*3*(1-k)),y=p.y*H+(reduce?0:Math.cos(now/1900+p.p)*3*(1-k));
+    var edge=Math.min(1,Math.min(p.x,1-p.x)*14);
+    ctx.globalAlpha=(.42-.2*k)*edge*quiet(x,y);
+    var L=k*(14+28*tt);
+    if(L<1.5){ctx.beginPath();ctx.arc(x,y,1.1,0,6.2832);ctx.fill();}
+    else{ctx.lineWidth=2-k;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(ang)*L,y-Math.sin(ang)*L);ctx.stroke();}
+  });
+  /* 位置の雲：位置側で一点に収束し、活動側でほどける。点どうしを線で結ぶ */
+  var spread=Math.pow(tt,1.45),m=Math.min(wide?W/2:W,wide?H:H/2);
+  var sigma=1.8+m*.55*spread+Math.min(staleDays(),90)*.8,cx=wide?W*.25:W*.5,cy=wide?H*.5:H*.27;
+  for(var i=0;i<240;i++){
+    var X=cx+gx[i]*sigma,Y=cy+gy[i]*sigma;pts[2*i]=X;pts[2*i+1]=Y;
+    ctx.globalAlpha=(.22+.55*(1-spread))*quiet(X,Y);ctx.beginPath();ctx.arc(X,Y,1.1+.35*(1-spread),0,6.2832);ctx.fill();
+  }
+  ctx.lineWidth=.7;var reach=Math.max(14,Math.min(70,sigma*.7));
+  for(var a=0;a<60;a++)for(var b=a+1;b<60;b++){
+    var q=Math.hypot(pts[2*a]-pts[2*b],pts[2*a+1]-pts[2*b+1]);
+    if(q<reach){ctx.globalAlpha=.2*(1-q/reach)*quiet(pts[2*a],pts[2*a+1]);ctx.beginPath();ctx.moveTo(pts[2*a],pts[2*a+1]);ctx.lineTo(pts[2*b],pts[2*b+1]);ctx.stroke();}
+  }
+  ctx.globalAlpha=1;
+}
+function drawFlow(){}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stageEl);
 
 /* main loop */
 function frame(now){
