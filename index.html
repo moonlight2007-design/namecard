@@ -196,6 +196,29 @@ body{margin:0;overflow:hidden}
 .chip{font:inherit;font-size:12px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
 .check{display:flex;align-items:center;gap:8px;min-height:36px}
 @media (prefers-reduced-motion: reduce){.card{transform-style:flat;transition:none}.card.flipped,.back{transform:none}.face{transition:opacity .3s,visibility .3s;backface-visibility:visible}.card:not(.flipped) .back,.card.flipped .front{opacity:0}}
+
+/* v5: front shares the dark surface of the back; text is never blurred */
+body{background:#232224}
+.front{--bg:#232224;--fg:#f2f1ee;--muted:#a5a4a7;--line:#5a595c;--pane-a:#232224;--pane-b:#3d3c40;color:var(--fg);background:#232224;color-scheme:dark}
+.front .app{padding:0;gap:0}
+.front .head{padding:calc(18px + env(safe-area-inset-top,0px)) 24px 16px}
+.front .stage{border-radius:0;border-top:1px solid rgba(236,228,204,.55);border-bottom:1px solid rgba(236,228,204,.55)}
+.front .pane.b{border-top:1px solid rgba(236,228,204,.55)}
+.front .tag{left:24px}.front .a .out,.front .b .out{left:24px;right:24px}
+.front .out{text-shadow:0 0 10px var(--pane-a)}
+.front .line span{overflow-wrap:anywhere}
+.front .rail{margin:18px 32px calc(30px + env(safe-area-inset-bottom,0px));color:#f2f1ee}
+.front .rail::before{background:#ece4cc}
+.front .rail .lbl{top:44px;bottom:auto}
+.front .handle{border-color:#ece4cc;background:#232224}.front .handle::after{background:#ece4cc}
+@media (min-width:760px){.front .pane.b{border-top:0;border-left:1px solid rgba(236,228,204,.55)}}
+.card.peek{animation:peek 1.8s ease-in-out}
+@keyframes peek{0%,100%{transform:rotateY(0)}45%{transform:rotateY(-18deg)}78%{transform:rotateY(2.5deg)}}
+.foot2{padding:2px 16px 14px}
+.foot2 .addr{display:inline-block;padding:14px 12px;font-size:14px;letter-spacing:.04em;color:#ece4cc;text-decoration:none;user-select:text}
+.foot2 .addr:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
+.back:focus{outline:none}
+@media (prefers-reduced-motion: reduce){.card.peek{animation:none}}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -206,7 +229,6 @@ body{margin:0;overflow:hidden}
       <div class="role">観測する名刺</div>
       <h1><span>村井 陽介</span><span class="en">Yosuke Murai</span></h1>
       <div class="ket mono">|Ψ⟩ = c₁|位置⟩ + c₂|活動⟩</div>
-      <div class="ket">見る角度によって、私の輪郭は変わる。</div>
     </div>
     <div class="tools" id="tools" hidden>
       <button class="btn" id="editBtn" type="button">編集</button>
@@ -231,7 +253,6 @@ body{margin:0;overflow:hidden}
 
   </main>
 
-  <p class="concept">片方を観測すると、もう片方が曖昧になる。</p>
 
   <div class="rail" id="rail">
     <span class="lbl s mono">位置</span>
@@ -239,21 +260,17 @@ body{margin:0;overflow:hidden}
     <div class="handle" id="handle" role="slider" tabindex="0" aria-label="観測の向き：位置を見るか、活動を見るか" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
   </div>
 
-  <footer class="foot">
-    <p class="meet">興味がある方、ぜひ会って話しましょう。</p>
-  </footer>
 </div>
 </div>
 
-<div class="face back" id="back">
-  <button class="icon" id="flipBack" type="button" aria-label="表面へ戻る">↺</button>
+<div class="face back" id="back" tabindex="-1" aria-label="裏面。Escキーで表へ戻ります">
   <button class="btn bedit" id="backEdit" type="button" hidden>編集</button>
   <div class="bwrap" id="bwrap"><div class="bin">
     <div class="net" id="net" aria-label="興味と活動のネットワーク"></div>
     <div class="side">
       <div class="tripw"><div class="trips" id="trips" aria-live="polite"></div></div>
       <div class="dial"><div class="wheel" id="wheel" tabindex="0" aria-label="年と住んだ場所"></div></div>
-      <div class="foot2"><a class="talk" id="send" href="#">興味がある方、会って話しましょう　→</a><span class="addr mono" id="mail"></span></div>
+      <div class="foot2"><a class="addr mono" id="mail" target="_blank" rel="noopener"></a></div>
     </div>
   </div></div>
 </div>
@@ -818,7 +835,7 @@ function renderLines(el,items,pct){
   el.textContent="";
   el.classList.toggle("cols",items.length>=7);
   var L=items.reduce(function(m,o){return Math.max(m,o.lab.length);},0);
-  el.style.setProperty("--fs","min("+sizeFor(items.length)+","+lenCap(L)+")");
+  el.style.setProperty("--fs",items.length<=3?"clamp(24px,6.4vw,36px)":items.length<=5?"clamp(19px,5vw,28px)":"clamp(14px,3.8vw,20px)");
   items.forEach(function(o,idx){
     var d=document.createElement("div");d.className="line";d.style.animationDelay=(idx*60)+"ms";
     var s=document.createElement("span");s.textContent=o.lab;d.appendChild(s);
@@ -830,10 +847,9 @@ function applyLines(linesEl,out,dist,pct,which,focusWeight){
   var key=out.map(function(o){return o.lab+":"+Math.round(o.w*100);}).join("|");
   if(which==="a"){if(key!==keyA){keyA=key;renderLines(linesEl,out,pct);}}
   else{if(key!==keyB){keyB=key;renderLines(linesEl,out,pct);}}
-  /* 反対側を観測するほどぼける。中央は両方読める */
-  var away=Math.max(0,0.5-focusWeight)*2;
-  linesEl.style.filter=away>0.01?"blur("+(away*7).toFixed(1)+"px)":"none";
-  linesEl.style.opacity=(1-0.5*away).toFixed(2);
+  /* 文字は常にくっきり。粒度の変化だけで曖昧さを表す */
+  linesEl.style.filter="none";
+  linesEl.style.opacity="1";
 }
 function paneText(list,f,linesEl,pct,which,focusWeight){
   var r=levelItems(list,f);
@@ -1123,10 +1139,11 @@ document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("
 /* flip */
 var card=$("#card"),front=$("#front"),back=$("#back"),lastDrag=0;
 function flip(on){
+  card.classList.remove("peek");
   flipped=on;card.classList.toggle("flipped",on);
   front.inert=on;back.inert=!on;
   if(on){sel="";byYear=false;year=-1;renderBack();}
-  setTimeout(function(){(on?$("#flipBack"):front).focus({preventScroll:true});},1450);
+  setTimeout(function(){(on?back:front).focus({preventScroll:true});},1450);
 }
 front.addEventListener("click",function(e){
   if(e.target.closest("#rail,a,button,input")||Date.now()-lastDrag<350)return;
@@ -1142,11 +1159,10 @@ back.addEventListener("click",function(e){
   if(sel||byYear){sel="";byYear=false;paint();return;}
   flip(false);
 });
-$("#flipBack").addEventListener("click",function(){flip(false);});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&flipped&&sheet.hidden&&gate.hidden)flip(false);});
 var lastSize="";
 window.addEventListener("resize",function(){var n=$("#net"),k=n.clientWidth+"x"+n.clientHeight;if(k!==lastSize){lastSize=k;renderNet();}});
 back.inert=true;
-$("#send").addEventListener("click",function(){this.href="mailto:"+$("#mail").textContent+"?subject="+encodeURIComponent("名刺を見ました");});
 
 /* edit sheet */
 var sheet=$("#sheet"),placeRows=$("#placeRows"),actRows=$("#actRows"),days=$("#days"),daysOut=$("#daysOut");
@@ -1278,7 +1294,11 @@ document.addEventListener("keydown",function(e){
   if(!gate.hidden)closeGate();else if(!sheet.hidden)closeSheet();
 });
 
-document.getElementById("mail").textContent=["moonlight2007","gmail.com"].join("@");
+var addr=["moonlight2007","gmail.com"].join("@"),mailEl=document.getElementById("mail");
+mailEl.textContent=addr;mailEl.href="mailto:"+addr+"?subject="+encodeURIComponent("名刺を見ました");
+/* 裏があることを一度だけ傾いて知らせる */
+setTimeout(function(){if(!flipped&&sheet.hidden&&gate.hidden&&!reduce)card.classList.add("peek");},2800);
+card.addEventListener("animationend",function(e){if(e.target===card)card.classList.remove("peek");});
 if(new URLSearchParams(location.search).has("edit")){var t=document.getElementById("tools");if(t)t.hidden=false;$("#backEdit").hidden=false;}
 derive();resize();resizeFlow();loadNationwide();loadRemote();requestAnimationFrame(frame);
 })();
