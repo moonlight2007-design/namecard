@@ -212,8 +212,8 @@ body{background:#232224}
 .front .rail .lbl{top:44px;bottom:auto}
 .front .handle{border-color:#ece4cc;background:#232224}.front .handle::after{background:#ece4cc}
 @media (min-width:760px){.front .pane.b{border-top:0;border-left:1px solid rgba(236,228,204,.55)}}
-.card.peek{animation:peek 3s ease-in-out}
-@keyframes peek{0%,100%{transform:rotateY(0)}50%{transform:rotateY(-7deg)}}
+.card.peek{animation:peek 3.8s}
+@keyframes peek{0%{transform:rotateY(0);animation-timing-function:ease-in-out}25%{transform:rotateY(5deg);animation-timing-function:ease-in-out}75%{transform:rotateY(-5deg);animation-timing-function:ease-in-out}100%{transform:rotateY(0)}}
 .foot2{padding:2px 16px 14px}
 .foot2 .addr{display:inline-block;padding:14px 12px;font-size:14px;letter-spacing:.04em;color:#ece4cc;text-decoration:none;user-select:text}
 .foot2 .addr:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
@@ -227,6 +227,7 @@ body{background:#232224}
 .front .pane.b::before{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent 8%,rgba(236,228,204,.55) 50%,transparent 92%)}
 .front .pane.b .out{text-shadow:0 0 10px #29282b}
 @media (min-width:760px){.front .pane.b{background:linear-gradient(90deg,#2d2c2f,#232224)}.front .pane.b::before{top:0;bottom:0;right:auto;width:1px;height:auto;background:linear-gradient(transparent 8%,rgba(236,228,204,.55) 50%,transparent 92%)}}
+@media (prefers-reduced-motion: reduce){.card{transform:none!important}}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -1218,8 +1219,11 @@ document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("
 
 /* flip */
 var card=$("#card"),front=$("#front"),back=$("#back"),lastDrag=0;
+var halfTurns=0;
 function flip(on){
   card.classList.remove("peek");
+  /* 表→裏も裏→表も、同じ向きに180度ずつ回し続ける */
+  if(on!==flipped){halfTurns++;card.style.transform="rotateY("+halfTurns*180+"deg)";}
   flipped=on;card.classList.toggle("flipped",on);
   front.inert=on;back.inert=!on;
   if(on){sel="";byYear=false;year=-1;renderBack();}
