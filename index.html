@@ -145,40 +145,51 @@ body{margin:0;overflow:hidden}
 .rail.drag .handle{border-color:var(--fg)}
 
 /* back face */
-.bwrap{max-width:1040px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 220px}
-.bhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.bhead h2{margin:0;font-size:18px;letter-spacing:.1em}
-.icon{width:44px;height:44px;padding:0;font-size:20px;flex:none}
-.cols2{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:12px}
-@media (min-width:760px){.cols2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tl{position:sticky;top:12px;align-self:start}}
-.sec{margin:0 0 4px;font-size:11px;letter-spacing:.16em;color:var(--muted)}
-.hub{display:grid;grid-template-columns:minmax(80px,auto) 44px minmax(0,1fr);align-items:start;padding-block:8px;border-top:1px solid var(--line)}
-.kids{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
-.hub svg{width:44px;overflow:visible;color:var(--muted)}
-.nd{font:inherit;font-size:14px;min-height:44px;max-width:100%;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;text-align:left}
-.nd.top{font-weight:700;border-color:var(--fg)}
-.nd.lit{border-color:var(--fg);box-shadow:0 0 0 3px var(--line)}
-.nd[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.ncom{margin:0;padding:0 8px 4px;font-size:12px;color:var(--muted)}
-.dial{position:relative;height:220px;border-block:1px solid var(--line)}
-.dial::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;border-radius:12px;background:var(--line);opacity:.45}
-.wheel{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;padding-block:0;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.back{overflow:hidden;background:#232224;color:#f2f1ee}
+.bwrap{height:100%;overflow-y:auto}
+.bin{position:relative;height:100%;min-height:600px;max-width:1100px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}
+.net{position:relative;min-height:380px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#3b3a3c 0%,#232224 70%)}
+.ln{position:absolute;height:1px;transform-origin:0 0;background:#ece4cc;opacity:.2;pointer-events:none;transition:opacity .4s}
+.nd{position:absolute;height:34px;padding:0;border:0;background:transparent;color:#d6d5d2;font:inherit;font-size:11px;letter-spacing:.04em;white-space:nowrap;cursor:pointer;transition:opacity .4s;animation:drift 7s ease-in-out infinite}
+.nd i{position:absolute;left:50%;top:9px;width:var(--r);height:var(--r);transform:translate(-50%,-50%);border-radius:50%;background:#ece4cc;box-shadow:0 0 8px 1px rgba(236,228,204,.3)}
+.nd span{position:absolute;left:0;right:0;top:17px;line-height:16px;text-align:center;text-shadow:0 0 6px #232224,0 0 3px #232224}
+.nd.hot i{width:calc(var(--r) + 4px);height:calc(var(--r) + 4px);animation:hot 2.8s ease-in-out infinite}
+.nd.hot span{color:#ece4cc;font-size:12px}
+.nd.on{color:#fff;font-weight:700}.nd.on i{box-shadow:0 0 18px 4px rgba(236,228,204,.65)}
+.nd.me{font-size:13px}.nd.me i{width:12px;height:12px}
+.nd.off{opacity:.22}
+.nd:focus-visible,.yr:focus-visible,.talk:focus-visible,.icon:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
+@keyframes drift{50%{transform:translate(2px,-3px)}}
+@keyframes hot{50%{box-shadow:0 0 22px 7px rgba(236,228,204,.7)}}
+.icon{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:3;width:44px;height:44px;padding:0;border:0;background:transparent;color:#b9b8b6;font-size:20px;cursor:pointer}
+.bedit{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:3;color:#f2f1ee;border-color:#6a696b}
+.side{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.trips{height:44px;margin:0 20px;display:flex;flex-wrap:wrap;gap:0 14px;justify-content:center;align-content:center;overflow-y:auto;font-size:12px;color:#ece4cc;letter-spacing:.08em}
+.trips span{animation:rise .5s both}
+.dial{position:relative;height:120px;margin:0 24px;border-top:1px solid #4a494b}
+.dial::before{content:"";position:absolute;left:0;right:0;top:40px;height:40px;border-radius:10px;background:#3b3a3c}
+.wheel{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
 .wheel::-webkit-scrollbar{display:none}
-.wheel::before,.wheel::after{content:"";display:block;height:88px}
-.yr{display:flex;justify-content:center;align-items:center;gap:16px;width:100%;height:44px;scroll-snap-align:center;font:inherit;font-size:18px;border:0;background:transparent;color:var(--fg);cursor:pointer;white-space:nowrap}
-.yr[aria-current="true"]{font-weight:700;font-size:21px}
-.detail{padding-top:12px;display:flex;flex-direction:column;gap:8px;min-height:130px}
-.detail p{margin:0;font-size:13px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.dock{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--sheet);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
-.dockin{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
-.stock{display:flex;gap:6px;overflow-x:auto;min-height:36px;align-items:center;font-size:12px;color:var(--muted)}
-.stock .btn{flex:none}
-.send{display:block;text-align:center;text-decoration:none;background:var(--fg);color:var(--bg);border-radius:999px;padding:11px;font-weight:700}
-.dock .fine{text-align:center}
-.backwrap{position:absolute;inset:0}
-.backwrap .scroll{height:100%;overflow-y:auto}
-.back{overflow:hidden}
+.wheel::before,.wheel::after{content:"";display:block;height:40px}
+.yr{display:flex;justify-content:center;align-items:center;gap:16px;width:100%;height:40px;scroll-snap-align:center;border:0;padding:0;background:transparent;color:#a5a4a7;font:inherit;font-size:13px;cursor:pointer}
+.yr b{width:56px;text-align:right;font-weight:400;font-family:var(--mono)}
+.yr em{width:140px;text-align:left;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yr[aria-current="true"]{color:#fff;font-size:17px;font-weight:700}
+.foot2{text-align:center;padding:4px 16px 8px}
+.talk{display:inline-block;padding:12px 8px 4px;color:#ece4cc;text-decoration:none;font-size:13px;letter-spacing:.08em}
+.addr{display:block;font-size:10px;color:#8d8c8f;user-select:all}
+@media (min-width:760px){.bin{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto}.net{grid-row:1/3}.side{justify-content:flex-end;padding-bottom:20vh}}
+/* edit tabs */
+.tabs{display:flex;gap:8px}
+.tabs .btn[aria-selected="true"],.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tabp{display:flex;flex-direction:column;gap:18px}
+.tabp[hidden]{display:none}
+.item{border-top:1px solid var(--line)}
+.item summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.ibody{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.cset{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:12px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.check{display:flex;align-items:center;gap:8px;min-height:36px}
 @media (prefers-reduced-motion: reduce){.card{transform-style:flat;transition:none}.card.flipped,.back{transform:none}.face{transition:opacity .3s,visibility .3s;backface-visibility:visible}.card:not(.flipped) .back,.card.flipped .front{opacity:0}}
 </style></head><body>
 
@@ -230,33 +241,32 @@ body{margin:0;overflow:hidden}
 </div>
 
 <div class="face back" id="back">
-  <div class="backwrap">
-    <div class="scroll" id="bscroll"><div class="bwrap">
-      <div class="bhead"><h2>ミクロ観測</h2><button class="btn icon" id="flipBack" type="button" aria-label="表面へ戻る">↺</button></div>
-      <p class="fine">気になる言葉や地域を押すと、下にたまります。</p>
-      <div class="cols2">
-        <section><h3 class="sec mono">NETWORK · 興味と活動</h3><div id="net"></div></section>
-        <section class="tl"><h3 class="sec mono">TRAJECTORY · 居住地と移動</h3>
-          <div class="dial"><div class="wheel" id="wheel" tabindex="0" aria-label="年と居住地"></div></div>
-          <div class="detail" id="detail" aria-live="polite"></div>
-        </section>
-      </div>
-    </div></div>
-    <div class="dock"><div class="dockin">
-      <div class="stock" id="stock"></div>
-      <a class="send" id="send" href="#">メールを書く</a>
-      <p class="fine">開かない場合：<span class="mono mail" id="mail"></span></p>
-    </div></div>
-  </div>
+  <button class="icon" id="flipBack" type="button" aria-label="表面へ戻る">↺</button>
+  <button class="btn bedit" id="backEdit" type="button" hidden>編集</button>
+  <div class="bwrap" id="bwrap"><div class="bin">
+    <div class="net" id="net" aria-label="興味と活動のネットワーク"></div>
+    <div class="side">
+      <div class="trips" id="trips" aria-live="polite"></div>
+      <div class="dial"><div class="wheel" id="wheel" tabindex="0" aria-label="年と住んだ場所"></div></div>
+      <div class="foot2"><a class="talk" id="send" href="#">興味がある方、会って話しましょう　→</a><span class="addr mono" id="mail"></span></div>
+    </div>
+  </div></div>
 </div>
 </div></div>
 
 <div class="sheet" id="sheet" hidden>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="phead">
-      <h2 id="sheetTitle">位置と活動を更新</h2>
+      <h2 id="sheetTitle">名刺を編集</h2>
       <button class="btn" id="closeBtn" type="button">閉じる</button>
     </div>
+
+    <div class="tabs" role="tablist">
+      <button class="btn" type="button" role="tab" data-tab="now" aria-selected="true">いま</button>
+      <button class="btn" type="button" role="tab" data-tab="words" aria-selected="false">言葉</button>
+      <button class="btn" type="button" role="tab" data-tab="years" aria-selected="false">年表</button>
+    </div>
+    <div class="tabp" id="tab-now">
 
     <section>
       <h3>いまどこにいる？</h3>
@@ -273,8 +283,6 @@ body{margin:0;overflow:hidden}
         <span class="pct mono" id="actCount"></span>
       </div>
     </section>
-
-    <p class="hint">裏面のネットワークと年表は、スプレッドシートの nodes・timeline シートで編集します。</p>
 
     <details class="fixed">
       <summary>固定項目（信念・生活スタイル・活動領域）</summary>
@@ -297,9 +305,22 @@ body{margin:0;overflow:hidden}
       <p class="note">更新から日が経つほど、位置の雲が広がります。</p>
     </section>
 
+    <div class="actions"><button class="btn" id="resetBtn" type="button">「いま」を初期値に戻す</button></div>
+    </div>
+    <div class="tabp" id="tab-words" hidden>
+      <p class="hint">「重力」は公開面に出ません。同じ重力の言葉は近くに集まります。</p>
+      <div class="actions"><button class="btn" id="addWord" type="button">言葉を追加</button></div>
+      <div id="wordRows"></div>
+    </div>
+    <div class="tabp" id="tab-years" hidden>
+      <p class="hint">住民票を置いた場所が基本です。旅した場所は「、」か改行で区切ります。</p>
+      <div class="actions"><button class="btn" id="addYear" type="button">年を追加</button></div>
+      <div id="yearRows"></div>
+    </div>
+
     <div class="actions">
+      <button class="btn" id="previewBtn" type="button">裏面を確認</button>
       <button class="btn" id="syncNowBtn" type="button">今すぐクラウド反映</button>
-      <button class="btn" id="resetBtn" type="button">初期値に戻す</button>
     </div>
     <p class="note" id="syncStatus" role="status">クラウド連携モード：編集すると全員の画面に自動反映されます。</p>
   </div>
@@ -624,27 +645,26 @@ function save(immediate){
   if(!ADMIN_PW)return;
   clearTimeout(saveTimer);
   setSyncStatus("クラウドへ保存待ち…");
-  saveTimer=setTimeout(function(){
-    setSyncStatus("クラウドへ保存中…");
-    fetch(GAS_URL,{
-      method:"POST",
-      headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({action:"save",password:ADMIN_PW,data:S})
-    }).then(function(r){return r.json();}).then(function(res){
-      if(res&&res.ok){
-        setSyncStatus("クラウド保存完了（全員に反映済み）");
-      }else{
-        setSyncStatus("保存エラー："+(res&&res.error?res.error:"認証失敗"));
-      }
-    }).catch(function(){
-      setSyncStatus("通信エラー：オフラインまたは接続失敗");
-    });
-  },immediate?10:800);
+  saveTimer=setTimeout(pushSave,immediate?10:1200);
 }
+var saving=false,again=false;
+function pushSave(){
+  if(saving){again=true;return;}
+  saving=true;setSyncStatus("クラウドへ保存中…");
+  var rev=backRev,req={action:"save",password:ADMIN_PW,data:S};
+  if(backRev!==savedRev)req.back=B;
+  fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(req)})
+  .then(function(r){return r.json();}).then(function(res){
+    if(res&&res.ok){if(req.back)savedRev=rev;setSyncStatus("クラウド保存完了（全員に反映済み）");}
+    else setSyncStatus("保存エラー："+(res&&res.error?res.error:"認証失敗"));
+  }).catch(function(){setSyncStatus("通信エラー：「今すぐクラウド反映」で再試行してください");})
+  .then(function(){saving=false;if(again){again=false;pushSave();}});
+}
+window.addEventListener("beforeunload",function(e){if(saving||(ADMIN_PW&&backRev!==savedRev)){e.preventDefault();e.returnValue="";}});
 function fetchRemote(){
   return fetch(GAS_URL+"?t="+Date.now()).then(function(r){return r.json();}).then(function(data){
-    if(!data||data.version!==2)throw Error("backend");
-    setBackData(data);
+    if(!data||data.ok===false)throw Error("backend");
+    if(data.version===3&&!unlocked)setBackData(data.back);
     return data;
   });
 }
@@ -884,115 +904,200 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-/* back face: data, network, dial, topic stock */
-function defaultBack(){
-  var nodes=[];
-  [["learn","学ぶ",["哲学","数学","ZEN大学"]],["travel","旅する",["旅行","食べ歩き"]],["connect","つなぐ",["地域創生"]],["make","つくる",["佐渡企画"]],["play","あそぶ",["麻雀","ジャグリング"]]].forEach(function(h){
-    nodes.push({id:h[0],label:h[1],parentId:""});
-    h[2].forEach(function(l,i){nodes.push({id:h[0]+i,label:l,parentId:h[0]});});
-  });
-  return {nodes:nodes,timeline:[[1990,"小田原"],[2001,"札幌"],[2007,"名古屋"],[2015,"大阪"],[2017,"東京"],[2025,"北京・上海"],[2026,"長門"]].map(function(t){return {id:"t"+t[0],year:t[0],place:t[1]};})};
+/* back face: network (auto layout from hidden gravity), year dial */
+var DOMAINS=[["body","身体",.80,.74],["play","遊び",.76,.46],["travel","旅",.28,.85],["learn","学び",.24,.14],["work","仕事",.80,.15],["inner","内面",.18,.52]];
+var SEED={"words":[{"id":"w1","label":"北海道大学","domains":["learn"],"links":["w2","w20"],"hot":false},{"id":"w2","label":"化学","domains":["learn"],"links":["w3"],"hot":false},{"id":"w3","label":"数学","domains":["learn"],"links":["w4","w5"],"hot":false},{"id":"w4","label":"物理","domains":["learn"],"links":[],"hot":false},{"id":"w5","label":"ZEN大学","domains":["learn"],"links":["w8","w23"],"hot":false},{"id":"w6","label":"DX","domains":["work"],"links":["w16"],"hot":false},{"id":"w7","label":"法人営業","domains":["work"],"links":["w6","w2"],"hot":false},{"id":"w8","label":"AI社会における生き方","domains":["work"],"links":["w23"],"hot":false},{"id":"w9","label":"ジャグリング","domains":["body"],"links":["w3","w4","w19"],"hot":false},{"id":"w10","label":"宗教観","domains":["inner"],"links":["w4","w13"],"hot":false},{"id":"w11","label":"現代アート","domains":["inner"],"links":["w10","w12"],"hot":false},{"id":"w12","label":"シンプル","domains":["inner"],"links":[],"hot":false},{"id":"w13","label":"座禅","domains":["inner"],"links":["w14","w12"],"hot":false},{"id":"w14","label":"サウナ・銭湯","domains":["inner"],"links":["w12"],"hot":false},{"id":"w15","label":"ドライブスルー婚","domains":["inner"],"links":["w12","w24"],"hot":false},{"id":"w16","label":"謎解き","domains":["play"],"links":["w17"],"hot":false},{"id":"w17","label":"レトロゲーム","domains":["play"],"links":[],"hot":false},{"id":"w18","label":"麻雀","domains":["play"],"links":["w3","w16","w17"],"hot":false},{"id":"w19","label":"大道芸","domains":["body"],"links":["w7"],"hot":false},{"id":"w20","label":"yosakoiソーラン","domains":["body"],"links":["w19","w21","w23"],"hot":false},{"id":"w21","label":"サッカー","domains":["body"],"links":["w22"],"hot":false},{"id":"w22","label":"フットサル","domains":["body"],"links":[],"hot":false},{"id":"w23","label":"地域活性化プログラム","domains":["travel"],"links":[],"hot":false},{"id":"w24","label":"旅行","domains":["travel"],"links":["w25","w27","w28"],"hot":false},{"id":"w25","label":"多拠点生活","domains":["travel"],"links":["w23"],"hot":false},{"id":"w26","label":"乗り物","domains":["travel"],"links":["w24","w25"],"hot":false},{"id":"w27","label":"B級スポット","domains":["travel"],"links":["w28"],"hot":false},{"id":"w28","label":"食べ歩き","domains":["travel"],"links":[],"hot":false}],"years":[{"id":"y1990","year":"1990","place":"小田原","trips":[],"nodeIds":[]},{"id":"y2001","year":"2001","place":"札幌","trips":[],"nodeIds":["w1","w2","w20"]},{"id":"y2007","year":"2007","place":"名古屋","trips":[],"nodeIds":["w7","w2"]},{"id":"y2015","year":"2015","place":"大阪","trips":[],"nodeIds":["w7"]},{"id":"y2017","year":"2017","place":"東京","trips":[],"nodeIds":["w7","w6"]},{"id":"y2025","year":"2025","place":"北京・上海","trips":[],"nodeIds":["w5","w3","w4","w8"]}]};
+var BKEY="murai-lp-back-v3",B=null,backRev=0,savedRev=0,flipped=false;
+var sel="",year=-1,byYear=false,userScroll=false,nodeEls={},lineEls=[];
+function validBack(d){return d&&Array.isArray(d.words)&&Array.isArray(d.years);}
+function cleanBack(d){
+  return {words:d.words.map(function(w){return {id:String(w.id),label:String(w.label||""),domains:(w.domains||[]).map(String),links:(w.links||[]).map(String),hot:!!w.hot};}),
+    years:d.years.map(function(y){return {id:String(y.id),year:String(y.year||""),place:String(y.place||""),trips:(y.trips||[]).map(String),nodeIds:(y.nodeIds||[]).map(String)};})};
 }
-var BKEY="murai-lp-back-v1",B=null,flipped=false,picked=[],current=-1,MAX_PICK=8;
 try{B=JSON.parse(localStorage.getItem(BKEY));}catch(e){}
-if(!B||!Array.isArray(B.nodes)||!Array.isArray(B.timeline))B=defaultBack();
+B=cleanBack(validBack(B)?B:SEED);
+function cacheBack(){try{localStorage.setItem(BKEY,JSON.stringify(B));}catch(e){}}
 function setBackData(d){
-  if(!Array.isArray(d.nodes)||!Array.isArray(d.timeline))return;
-  var next={nodes:d.nodes,timeline:d.timeline};
+  if(!validBack(d))return;
+  var next=cleanBack(d);
   if(JSON.stringify(next)===JSON.stringify(B))return;
-  B=next;current=-1;
-  try{localStorage.setItem(BKEY,JSON.stringify(B));}catch(e){}
-  renderNet();renderWheel();
-  if(flipped)select(B.timeline.length-1,true);
+  B=next;year=-1;sel="";byYear=false;cacheBack();renderBack();
 }
-function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-function topicBtn(label,cls){
-  var b=el("button","nd"+(cls?" "+cls:""),label);b.type="button";b.dataset.topic=label;
-  b.setAttribute("aria-pressed",String(picked.indexOf(label)>=0));
-  b.addEventListener("click",function(){toggle(label);});
-  return b;
+function shownWords(){return B.words.filter(function(w){return w.label.trim();});}
+function shownYears(){return B.years.filter(function(y){return y.place.trim();}).sort(function(a,b){return Number(a.year)-Number(b.year);});}
+function pairs(words){
+  var ids={},seen={},out=[];words.forEach(function(w){ids[w.id]=1;});
+  words.forEach(function(w){w.links.forEach(function(t){var k=[w.id,t].sort().join("|");if(ids[t]&&t!==w.id&&!seen[k]){seen[k]=1;out.push([w.id,t]);}});});
+  return out;
 }
-function toggle(label){
-  var i=picked.indexOf(label);
-  if(i>=0)picked.splice(i,1);
-  else if(picked.length<MAX_PICK)picked.push(label);
-  renderStock();
-}
-function renderStock(){
-  document.querySelectorAll("[data-topic]").forEach(function(b){b.setAttribute("aria-pressed",String(picked.indexOf(b.dataset.topic)>=0));});
-  var box=$("#stock");box.textContent="";
-  if(!picked.length)box.textContent="まだ何も選んでいません（そのままでも送れます）";
-  picked.forEach(function(l){var b=el("button","btn",l+" ×");b.type="button";b.addEventListener("click",function(){toggle(l);});box.appendChild(b);});
-  var tag=function(a){return a.map(function(x){return "【"+x+"】";}).join("");};
-  var subject="名刺を見ました"+(picked.length?"（"+tag(picked.slice(0,3))+"）":"");
-  var body=["村井さん","","名刺のページを拝見しました。"].concat(picked.length?["特に"+tag(picked)+"のお話に興味があります。"]:[]).concat(["",""]).join("\r\n");
-  $("#send").href="mailto:"+$("#mail").textContent+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+function layout(words,links,W,H){
+  var P=words.map(function(w,i){
+    var a=DOMAINS.filter(function(d){return w.domains.indexOf(d[0])>=0;});
+    if(!a.length)a=[["","",.5,.5]];
+    var x=0,y=0;a.forEach(function(d){x+=d[2];y+=d[3];});
+    var ang=i*2.39996,r=.11*(.35+((i*7)%10)/10);
+    var tx=(x/a.length+Math.cos(ang)*r)*W,ty=(y/a.length+Math.sin(ang)*r)*H;
+    var len=0;for(var c=0;c<w.label.length;c++)len+=w.label.charCodeAt(c)<256?7.2:12;
+    var bw=Math.min(W-12,Math.max(44,len+(w.hot?14:4)));
+    return {id:w.id,x:tx,y:ty,tx:tx,ty:ty,w:bw};
+  });
+  var by={};P.forEach(function(p){by[p.id]=p;});
+  function clampAll(){P.forEach(function(p){
+    p.x=clamp(p.x,p.w/2+6,W-p.w/2-6);p.y=clamp(p.y,18,H-30);
+    if(p.x+p.w/2>W-52&&p.y<58)p.y=58;
+  });}
+  for(var it=0;it<420;it++){
+    var k=it<300?1:0;
+    P.forEach(function(p){p.x+=(p.tx-p.x)*.02*k;p.y+=(p.ty-p.y)*.02*k;});
+    links.forEach(function(l){var a=by[l[0]],b=by[l[1]],dx=b.x-a.x,dy=b.y-a.y;a.x+=dx*.003*k;a.y+=dy*.003*k;b.x-=dx*.003*k;b.y-=dy*.003*k;});
+    for(var i=0;i<P.length;i++)for(var j=i+1;j<P.length;j++){
+      var a=P[i],b=P[j],ox=(a.w+b.w)/2+3-Math.abs(a.x-b.x),oy=37-Math.abs(a.y-b.y);
+      if(ox>0&&oy>0){
+        if(oy<ox*.9){var sy=(a.y<=b.y?-1:1)*oy*.5;a.y+=sy;b.y-=sy;}
+        else{var sx=(a.x<=b.x?-1:1)*ox*.5;a.x+=sx;b.x-=sx;a.y-=.4;b.y+=.4;}
+      }
+    }
+    clampAll();
+  }
+  return by;
 }
 function renderNet(){
-  var net=$("#net");net.textContent="";
-  B.nodes.filter(function(n){return !n.parentId;}).forEach(function(h){
-    var row=el("div","hub"),kids=el("div","kids"),NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
-    var list=B.nodes.filter(function(n){return n.parentId===h.id;});
-    function add(parent,n,cls){
-      var b=topicBtn(n.label,cls);b.dataset.id=n.id;parent.appendChild(b);
-      if(n.comment){var c=el("p","ncom",n.comment);c.hidden=true;parent.appendChild(c);}
-      b.addEventListener("click",function(){var c=b.nextElementSibling;if(c&&c.className==="ncom")c.hidden=!c.hidden;if(n.relatedIds&&n.relatedIds.length)light(n.relatedIds);});
-    }
-    var left=el("div");add(left,h,"top");
-    list.forEach(function(n){add(kids,n,"");});
-    svg.setAttribute("aria-hidden","true");
-    row.appendChild(left);row.appendChild(svg);row.appendChild(kids);net.appendChild(row);
+  var net=$("#net"),W=net.clientWidth,H=net.clientHeight;
+  if(!W||!H)return;
+  net.textContent="";nodeEls={};lineEls=[];
+  var words=shownWords(),links=pairs(words),P=layout(words,links,W,H),deg={};
+  for(var d=0;d<70;d++){var s=document.createElement("div");s.style.cssText="position:absolute;pointer-events:none;width:2px;height:2px;border-radius:50%;background:#ece4cc;opacity:"+(.08+(d%5)*.04)+";left:"+((d*137)%W)+"px;top:"+((d*89)%H)+"px";net.appendChild(s);}
+  links.forEach(function(l){
+    var a=P[l[0]],b=P[l[1]],dx=b.x-a.x,dy=b.y-a.y,e=document.createElement("div");e.className="ln";
+    e.style.cssText="left:"+a.x+"px;top:"+(a.y-8)+"px;width:"+Math.hypot(dx,dy)+"px;transform:rotate("+Math.atan2(dy,dx)+"rad)";
+    e.style.top=(a.y-8)+"px";net.appendChild(e);lineEls.push([l,e]);
+    deg[l[0]]=(deg[l[0]]||0)+1;deg[l[1]]=(deg[l[1]]||0)+1;
   });
-  drawLinks();renderStock();
-}
-function drawLinks(){
-  document.querySelectorAll(".hub").forEach(function(row){
-    var svg=row.querySelector("svg"),kids=row.querySelector(".kids");
-    svg.textContent="";svg.setAttribute("height",String(Math.max(44,kids.offsetHeight)));
-    kids.querySelectorAll(".nd").forEach(function(b){
-      var y=b.offsetTop-kids.offsetTop+b.offsetHeight/2,p=document.createElementNS("http://www.w3.org/2000/svg","path");
-      p.setAttribute("d","M0 22C24 22 20 "+y+" 44 "+y);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");svg.appendChild(p);
-      var dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.setAttribute("cx","43");dot.setAttribute("cy",String(y));dot.setAttribute("r","2.5");dot.setAttribute("fill","currentColor");svg.appendChild(dot);
-    });
+  words.forEach(function(w,i){
+    var p=P[w.id],b=document.createElement("button");b.type="button";b.className="nd"+(w.hot?" hot":"");
+    b.style.cssText="left:"+(p.x-p.w/2)+"px;top:"+(p.y-17)+"px;width:"+p.w+"px;--r:"+(3+Math.min(deg[w.id]||0,5))+"px;animation-duration:"+(6+i%5)+"s;animation-delay:-"+(i%7)+"s";
+    b.appendChild(document.createElement("i"));var t=document.createElement("span");t.textContent=w.label;b.appendChild(t);
+    b.addEventListener("click",function(){sel=sel===w.id?"":w.id;byYear=false;paint();});
+    net.appendChild(b);nodeEls[w.id]=b;
   });
+  paint();
 }
-function light(ids){document.querySelectorAll(".nd[data-id]").forEach(function(b){b.classList.toggle("lit",ids.indexOf(b.dataset.id)>=0);});}
-var wheel=$("#wheel"),ITEM=44;
+function paint(){
+  var lit=null,ys=shownYears(),y=ys[year];
+  if(sel){lit={};lit[sel]=1;lineEls.forEach(function(x){if(x[0][0]===sel)lit[x[0][1]]=1;if(x[0][1]===sel)lit[x[0][0]]=1;});}
+  else if(byYear&&y&&y.nodeIds.length){lit={};y.nodeIds.forEach(function(i){lit[i]=1;});}
+  Object.keys(nodeEls).forEach(function(id){var c=nodeEls[id].classList;c.toggle("on",!!(lit&&lit[id]));c.toggle("off",!!(lit&&!lit[id]));c.toggle("me",sel===id);nodeEls[id].setAttribute("aria-pressed",String(sel===id));});
+  lineEls.forEach(function(x){var l=x[0],on=sel?(l[0]===sel||l[1]===sel):!!(lit&&lit[l[0]]&&lit[l[1]]);x[1].style.opacity=on?.9:lit?.06:.2;});
+  var box=$("#trips"),key=byYear&&y?y.id+y.trips.join():"";
+  if(box.dataset.key!==key){box.dataset.key=key;box.textContent="";if(key)y.trips.forEach(function(t){var s=document.createElement("span");s.textContent=t;box.appendChild(s);});}
+}
+var wheel=$("#wheel"),ITEM=40,scrollTimer=0;
+function markYear(){Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===year));});}
+function goYear(i){var n=shownYears().length;if(!n)return;year=clamp(i,0,n-1);sel="";byYear=true;userScroll=false;wheel.scrollTo({top:year*ITEM,behavior:reduce?"auto":"smooth"});markYear();paint();}
 function renderWheel(){
-  wheel.textContent="";
-  B.timeline.forEach(function(t,i){
-    var b=el("button","yr");b.type="button";b.tabIndex=-1;
-    b.appendChild(el("span","mono",String(t.year)));b.appendChild(el("span","",t.place));
-    b.addEventListener("click",function(){select(i,true);});
+  var ys=shownYears();wheel.textContent="";
+  if(year<0||year>=ys.length)year=ys.length-1;
+  ys.forEach(function(y,i){
+    var b=document.createElement("button");b.type="button";b.className="yr";b.tabIndex=-1;
+    var n=document.createElement("b");n.textContent=y.year;var p=document.createElement("em");p.textContent=y.place;b.appendChild(n);b.appendChild(p);
+    b.addEventListener("click",function(){if(i===year&&byYear){byYear=false;paint();}else goYear(i);});
     wheel.appendChild(b);
   });
+  wheel.scrollTop=Math.max(0,year)*ITEM;markYear();
 }
-function select(i,scroll){
-  if(!B.timeline.length){$("#detail").textContent="";return;}
-  i=clamp(i,0,B.timeline.length-1);
-  if(scroll)wheel.scrollTo({top:i*ITEM,behavior:reduce?"auto":"smooth"});
-  if(i===current)return;
-  current=i;
-  Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===i));});
-  var t=B.timeline[i],d=$("#detail");d.textContent="";
-  var main=el("div","chips");main.appendChild(topicBtn(t.place,"top"));d.appendChild(main);
-  if(t.visits&&t.visits.length){d.appendChild(el("p","sec","ここから足を伸ばした地域"));var c=el("div","chips");t.visits.forEach(function(v){c.appendChild(topicBtn(v,""));});d.appendChild(c);}
-  if(t.episode)d.appendChild(el("p","",t.episode));
-  light(t.nodeIds||[]);
-}
-var scrollTimer=0;
-wheel.addEventListener("scroll",function(){clearTimeout(scrollTimer);scrollTimer=setTimeout(function(){if(flipped)select(Math.round(wheel.scrollTop/ITEM),false);},90);});
-wheel.addEventListener("keydown",function(e){
-  var d=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;
-  if(d){e.preventDefault();select(current+d,true);}
+["pointerdown","wheel","touchstart"].forEach(function(t){wheel.addEventListener(t,function(){userScroll=true;},{passive:true});});
+wheel.addEventListener("scroll",function(){
+  clearTimeout(scrollTimer);
+  scrollTimer=setTimeout(function(){
+    if(!flipped||!userScroll)return;
+    var i=clamp(Math.round(wheel.scrollTop/ITEM),0,shownYears().length-1);
+    if(i!==year){year=i;sel="";byYear=true;markYear();paint();}
+  },80);
 });
+wheel.addEventListener("keydown",function(e){var d=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;if(d){e.preventDefault();goYear(year+d);}});
+function renderBack(){renderWheel();renderNet();}
+
+/* back face editing */
+var openItems={};
+function newId(p){return p+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);}
+function backTouched(){backRev++;cacheBack();sel="";byYear=false;S.updated=S.updated||Date.now();save();}
+function field(label,value,set,multi){
+  var l=document.createElement("label");l.className="fld";l.appendChild(document.createTextNode(label));
+  var i=document.createElement(multi?"textarea":"input");if(multi)i.rows=2;else i.type="text";i.value=value;i.autocomplete="off";
+  i.addEventListener("input",function(){set(i.value);backTouched();});l.appendChild(i);return l;
+}
+function chipSet(title,options,list){
+  var box=document.createElement("div");box.className="fld";box.appendChild(document.createTextNode(title));
+  var set=document.createElement("div");set.className="cset";box.appendChild(set);
+  options.forEach(function(o){
+    var b=document.createElement("button");b.type="button";b.className="chip";b.textContent=o[1];
+    b.setAttribute("aria-pressed",String(o[2]?o[2]():list.indexOf(o[0])>=0));
+    b.addEventListener("click",function(){
+      if(o[3])o[3]();else{var k=list.indexOf(o[0]);if(k>=0)list.splice(k,1);else list.push(o[0]);}
+      b.setAttribute("aria-pressed",String(o[2]?o[2]():list.indexOf(o[0])>=0));backTouched();
+    });
+    set.appendChild(b);
+  });
+  return box;
+}
+function item(id,title,fill,remove){
+  var d=document.createElement("details");d.className="item";var s=document.createElement("summary");s.textContent=title();d.appendChild(s);
+  var body=document.createElement("div");body.className="ibody";d.appendChild(body);
+  function build(){
+    body.textContent="";fill(body,function(){s.textContent=title();});
+    var del=document.createElement("button");del.type="button";del.className="btn";del.textContent="削除";
+    del.addEventListener("click",function(){if(!window.confirm(title()+" を削除しますか？"))return;remove();backTouched();buildBackForm();});
+    body.appendChild(del);
+  }
+  d.addEventListener("toggle",function(){openItems[id]=d.open;if(d.open)build();});
+  if(openItems[id]){d.open=true;build();}
+  return d;
+}
+function linked(a,b){return a.links.indexOf(b.id)>=0||b.links.indexOf(a.id)>=0;}
+function buildBackForm(){
+  var wr=$("#wordRows"),yr=$("#yearRows");wr.textContent="";yr.textContent="";
+  B.words.forEach(function(w){
+    wr.appendChild(item(w.id,function(){return (w.label||"（名前なし）")+(w.hot?"　● いま熱中":"");},function(body,retitle){
+      body.appendChild(field("名前",w.label,function(v){w.label=v;retitle();}));
+      var c=document.createElement("label");c.className="check";var x=document.createElement("input");x.type="checkbox";x.checked=w.hot;
+      x.addEventListener("change",function(){w.hot=x.checked;retitle();backTouched();});c.appendChild(x);c.appendChild(document.createTextNode("いま熱中（大きく明滅）"));body.appendChild(c);
+      body.appendChild(chipSet("重力（複数可）",DOMAINS.map(function(d){return [d[0],d[1]];}),w.domains));
+      body.appendChild(chipSet("つなぐ言葉",B.words.filter(function(o){return o!==w&&o.label;}).map(function(o){
+        return [o.id,o.label,function(){return linked(w,o);},function(){
+          if(linked(w,o)){w.links=w.links.filter(function(i){return i!==o.id;});o.links=o.links.filter(function(i){return i!==w.id;});}
+          else w.links.push(o.id);
+        }];
+      }),w.links));
+    },function(){
+      B.words.splice(B.words.indexOf(w),1);
+      B.words.forEach(function(o){o.links=o.links.filter(function(i){return i!==w.id;});});
+      B.years.forEach(function(y){y.nodeIds=y.nodeIds.filter(function(i){return i!==w.id;});});
+    }));
+  });
+  B.years.slice().sort(function(a,b){return Number(b.year)-Number(a.year);}).forEach(function(y){
+    yr.appendChild(item(y.id,function(){return y.year+"　"+(y.place||"（場所なし）");},function(body,retitle){
+      body.appendChild(field("年",y.year,function(v){y.year=v;retitle();}));
+      body.appendChild(field("住んだ場所",y.place,function(v){y.place=v;retitle();}));
+      body.appendChild(field("旅した場所",y.trips.join("、"),function(v){y.trips=v.split(/[、，,;；\n]+/).map(function(t){return t.trim();}).filter(Boolean);},true));
+      body.appendChild(chipSet("この時期に灯る言葉",B.words.filter(function(w){return w.label;}).map(function(w){return [w.id,w.label];}),y.nodeIds));
+    },function(){B.years.splice(B.years.indexOf(y),1);}));
+  });
+}
+$("#addWord").addEventListener("click",function(){var w={id:newId("w"),label:"",domains:[],links:[],hot:false};B.words.unshift(w);openItems[w.id]=true;backTouched();buildBackForm();});
+$("#addYear").addEventListener("click",function(){var y={id:newId("y"),year:String(new Date().getFullYear()),place:"",trips:[],nodeIds:[]};B.years.push(y);openItems[y.id]=true;backTouched();buildBackForm();});
+function showTab(name){
+  document.querySelectorAll("[data-tab]").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.tab===name));});
+  ["now","words","years"].forEach(function(n){$("#tab-"+n).hidden=n!==name;});
+  if(name!=="now")buildBackForm();
+}
+document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab);});});
 
 /* flip */
 var card=$("#card"),front=$("#front"),back=$("#back"),lastDrag=0;
 function flip(on){
   flipped=on;card.classList.toggle("flipped",on);
   front.inert=on;back.inert=!on;
-  if(on){drawLinks();if(current<0)select(B.timeline.length-1,true);else wheel.scrollTop=current*ITEM;}
+  if(on){sel="";byYear=false;year=-1;renderBack();}
   setTimeout(function(){(on?$("#flipBack"):front).focus({preventScroll:true});},380);
 }
 front.addEventListener("click",function(e){
@@ -1001,9 +1106,18 @@ front.addEventListener("click",function(e){
   flip(true);
 });
 front.addEventListener("keydown",function(e){if(e.target===front&&(e.key==="Enter"||e.key===" ")){e.preventDefault();flip(true);}});
+/* 裏面は何もない所で表へ。点や年を選んでいる場合は、まず解除する */
+back.addEventListener("click",function(e){
+  if(e.target.closest("button,a,.dial,.addr"))return;
+  if(String(window.getSelection()))return;
+  if(sel||byYear){sel="";byYear=false;paint();return;}
+  flip(false);
+});
 $("#flipBack").addEventListener("click",function(){flip(false);});
-window.addEventListener("resize",drawLinks);
+var lastSize="";
+window.addEventListener("resize",function(){var n=$("#net"),k=n.clientWidth+"x"+n.clientHeight;if(k!==lastSize){lastSize=k;renderNet();}});
 back.inert=true;
+$("#send").addEventListener("click",function(){this.href="mailto:"+$("#mail").textContent+"?subject="+encodeURIComponent("名刺を見ました");});
 
 /* edit sheet */
 var sheet=$("#sheet"),placeRows=$("#placeRows"),actRows=$("#actRows"),days=$("#days"),daysOut=$("#daysOut");
@@ -1077,8 +1191,10 @@ $("#belief").addEventListener("input",function(){S.belief=this.value;touched();}
 $("#style").addEventListener("input",function(){S.style=this.value;touched();});
 days.addEventListener("input",function(){S.demoDays=+days.value;daysOut.textContent=days.value;save();});
 $("#resetBtn").addEventListener("click",function(){if(!window.confirm("位置と活動を初期値に戻して保存します。よろしいですか？"))return;S=sample();save();derive();buildForm();});
-function openSheet(){buildForm();sheet.hidden=false;$("#closeBtn").focus();}
-function closeSheet(){sheet.hidden=true;$("#editBtn").focus();}
+function openSheet(){buildForm();if($("#tab-now").hidden)buildBackForm();sheet.hidden=false;$("#closeBtn").focus();}
+function closeSheet(){sheet.hidden=true;if(flipped)renderBack();else $("#editBtn").focus();}
+$("#previewBtn").addEventListener("click",function(){sheet.hidden=true;flip(true);});
+$("#backEdit").addEventListener("click",function(){if(unlocked)openSheet();else openGate();});
 
 /* password gate: verified directly against GAS ADMIN_PASSWORD */
 var unlocked=false;
@@ -1093,7 +1209,7 @@ function openGate(){
   forgotBtn.hidden=true;
   gate.hidden=false;gpw.focus();
 }
-function closeGate(){gate.hidden=true;(sheet.hidden?$("#editBtn"):$("#closeBtn")).focus();}
+function closeGate(){gate.hidden=true;(sheet.hidden?(flipped?$("#backEdit"):$("#editBtn")):$("#closeBtn")).focus();}
 $("#gateForm").addEventListener("submit",function(e){
   e.preventDefault();
   var pw=gpw.value.trim();
@@ -1103,20 +1219,21 @@ $("#gateForm").addEventListener("submit",function(e){
   /* 先に最新データを取得して新バックエンドを確認し、照合だけを行う（保存はしない） */
   var latest;
   fetchRemote().then(function(data){
+    if(data.version!==3)throw Error("old");
     latest=data;
     return fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"auth",password:pw})}).then(function(r){return r.json();});
   }).then(function(res){
     $("#gateOk").disabled=false;
     if(res&&res.ok){
-      ADMIN_PW=pw;unlocked=true;applyState(latest);gate.hidden=true;openSheet();
+      ADMIN_PW=pw;setBackData(latest.back);unlocked=true;savedRev=backRev;applyState(latest);gate.hidden=true;openSheet();
       setSyncStatus("認証完了・クラウド連携中");
     }else{
       gmsg.textContent=(res&&res.error)?res.error:"パスワードが違います。";
       gpw.value="";gpw.focus();
     }
-  }).catch(function(){
+  }).catch(function(err){
     $("#gateOk").disabled=false;
-    gmsg.textContent="最新データを取得できません。通信環境とGAS_URLを確認してください。";
+    gmsg.textContent=err&&err.message==="old"?"GASが旧版です。migrate の実行と新バージョンのデプロイをしてください。":"最新データを取得できません。通信環境を確認してください。";
   });
 });
 $("#gateClose").addEventListener("click",closeGate);
@@ -1133,8 +1250,8 @@ document.addEventListener("keydown",function(e){
 });
 
 document.getElementById("mail").textContent=["moonlight2007","gmail.com"].join("@");
-if(new URLSearchParams(location.search).has("edit")){var t=document.getElementById("tools");if(t)t.hidden=false;}
-derive();renderNet();renderWheel();resize();resizeFlow();loadNationwide();loadRemote();requestAnimationFrame(frame);
+if(new URLSearchParams(location.search).has("edit")){var t=document.getElementById("tools");if(t)t.hidden=false;$("#backEdit").hidden=false;}
+derive();resize();resizeFlow();loadNationwide();loadRemote();requestAnimationFrame(frame);
 })();
 </script>
 
