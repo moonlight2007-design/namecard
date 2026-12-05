@@ -247,6 +247,10 @@ body{background:#232224}
 .wheel::before,.wheel::after{display:none}
 .wheel .yr{position:absolute;left:50%;top:4px;margin-left:-36px;font-size:16px;color:#ece4cc;transition:none;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
 .wheel .yr[aria-current="true"]{font-size:16px;color:#fff}
+.line span.ph u{display:inline-block;text-decoration:none;white-space:nowrap}
+.line span.ph.loose u{white-space:normal}
+.grip{flex:none;width:40px;height:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row.moving{background:rgba(127,127,127,.2);border-radius:10px}.row.moving .grip{cursor:grabbing}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -328,7 +332,7 @@ body{background:#232224}
 
     <section>
       <h3>現在の活動</h3>
-      <p class="hint">いま取り組んでいることを、1つずつ入れます。数が増えると、表示の文字は小さくなります。</p>
+      <p class="hint">いま取り組んでいることを、1つずつ入れます。左の「≡」をドラッグすると順番を変えられます。数が増えると、表示の文字は小さくなります。</p>
       <div id="actRows"></div>
       <div class="rowline">
         <button class="btn" id="addAct" type="button">活動を追加</button>
@@ -875,11 +879,29 @@ function renderLines(el,items,pct){
   el.style.setProperty("--fs",items.length<=3?"clamp(24px,6.4vw,36px)":items.length<=5?"clamp(19px,5vw,28px)":"clamp(14px,3.8vw,20px)");
   items.forEach(function(o,idx){
     var d=document.createElement("div");d.className="line";d.style.animationDelay=(idx*60)+"ms";
-    var s=document.createElement("span");s.textContent=o.lab;d.appendChild(s);
+    var s=document.createElement("span");phrase(s,o.lab);d.appendChild(s);
     if(pct){var w=document.createElement("i");w.className="mono";w.textContent=Math.round(o.w*100)+"%";d.appendChild(w);}
     el.appendChild(d);
   });
+  fitPhrases(el);
 }
+/* 長い言葉は「）の」「）」「、」空白の後ろで区切り、まとまりの途中では折り返さない */
+function phrase(el,text){
+  var c=text.length>=11?(text.match(/.*?(?:[）)]の|[）)](?!の)|、|[\s　]|$)/g)||[]).filter(Boolean):[];
+  if(c.length<2){el.textContent=text;return;}
+  el.className="ph";c.forEach(function(t){var u=document.createElement("u");u.textContent=t;el.appendChild(u);});
+}
+function fitPhrases(el){
+  Array.prototype.forEach.call(el.querySelectorAll("span.ph"),function(sp){
+    var line=sp.parentNode;line.style.fontSize="";sp.classList.remove("loose");
+    var max=line.clientWidth;if(!max)return;
+    var w=Math.max.apply(null,Array.prototype.map.call(sp.children,function(u){return u.offsetWidth;}));
+    if(w<=max)return;
+    var fs=parseFloat(getComputedStyle(line).fontSize),next=Math.floor(fs*max/w*10)/10;
+    line.style.fontSize=Math.max(16,next)+"px";if(next<16)sp.classList.add("loose");
+  });
+}
+window.addEventListener("resize",function(){fitPhrases($("#linesA"));fitPhrases($("#linesB"));});
 function applyLines(linesEl,out,dist,pct,which,focusWeight){
   var key=out.map(function(o){return o.lab+":"+Math.round(o.w*100);}).join("|");
   if(which==="a"){if(key!==keyA){keyA=key;renderLines(linesEl,out,pct);}}
@@ -1451,12 +1473,46 @@ function listRow(id,ph,label,get,set,remove){
   del.addEventListener("click",function(){remove();buildForm();touched();});
   return row;
 }
+/* 活動の並べ替え：左の持ち手をドラッグ（キーボードは上下キー） */
+function saveOrder(){
+  var next=Array.prototype.map.call(actRows.children,function(r){return r._act;});
+  if(next.every(function(a,i){return a===S.acts[i];}))return false;
+  S.acts=next;buildForm();touched();return true;
+}
+function grip(row,i){
+  var h=document.createElement("button");h.type="button";h.className="grip";h.id="ag"+i;h.textContent="≡";h.setAttribute("aria-label","並べ替え。ドラッグ、または上下キー");
+  h.addEventListener("pointerdown",function(e){
+    if(e.button>0)return;e.preventDefault();
+    var id=e.pointerId,panel=row.closest(".panel");row.classList.add("moving");
+    function move(ev){
+      if(ev.pointerId!==id)return;ev.preventDefault();
+      var y=ev.clientY;
+      if(y<90)panel.scrollTop-=10;else if(y>window.innerHeight-90)panel.scrollTop+=10;
+      /* つかんだ行は動かさず、隣の行を入れ替える */
+      var p;while((p=row.previousElementSibling)&&y<p.getBoundingClientRect().top+p.offsetHeight/2)actRows.insertBefore(p,row.nextSibling);
+      while((p=row.nextElementSibling)&&y>p.getBoundingClientRect().top+p.offsetHeight/2)actRows.insertBefore(p,row);
+    }
+    function end(ev){
+      if(ev.pointerId!==id)return;
+      window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",end);window.removeEventListener("pointercancel",end);
+      row.classList.remove("moving");saveOrder();
+    }
+    window.addEventListener("pointermove",move,{passive:false});window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
+  });
+  h.addEventListener("keydown",function(e){
+    var d=e.key==="ArrowUp"?-1:e.key==="ArrowDown"?1:0;if(!d)return;e.preventDefault();
+    var o=d<0?row.previousElementSibling:row.nextElementSibling;if(!o)return;
+    actRows.insertBefore(row,d<0?o:o.nextSibling);if(saveOrder())$("#ag"+(i+d)).focus();
+  });
+  return h;
+}
 function buildForm(){
   placeRows.textContent="";actRows.textContent="";
   var domRows=$("#domRows");domRows.textContent="";
   S.places.forEach(function(p,i){placeRows.appendChild(placeRow(p,i));});
   S.acts.forEach(function(a,i){
-    actRows.appendChild(listRow("aq"+i,"例：佐渡企画","現在の活動",function(){return a.q;},function(v){a.q=v;},function(){S.acts.splice(i,1);}));
+    var row=listRow("aq"+i,"例：佐渡企画","現在の活動",function(){return a.q;},function(v){a.q=v;},function(){S.acts.splice(i,1);});
+    row._act=a;row.firstChild.insertBefore(grip(row,i),row.firstChild.firstChild);actRows.appendChild(row);
   });
   S.domains.forEach(function(d,i){
     domRows.appendChild(listRow("dq"+i,"例：学ぶ","活動領域",function(){return S.domains[i];},function(v){S.domains[i]=v;},function(){S.domains.splice(i,1);}));
