@@ -990,7 +990,7 @@ function pairs(words){
   return out;
 }
 /* 裏面：粒でできた球。重力は球面上の地域、年を変えると球の大きさと灯る言葉が変わる */
-var GA=Math.PI*(3-Math.sqrt(5)),SP={W:0,H:0,yaw:0,pitch:0,r:0,goal:0,target:null,touched:false,drag:null,moved:0,spunAt:0,pos:{},links:[],words:[],lit:null,cv:null,cx:null,raf:0,last:0};
+var GA=Math.PI*(3-Math.sqrt(5)),SP={W:0,H:0,M:[1,0,0,0,1,0,0,0,1],vel:null,r:0,goal:0,target:null,touched:false,drag:null,moved:0,spunAt:0,pos:{},links:[],words:[],lit:null,cv:null,cx:null,raf:0,last:0};
 function norm(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
 function fib(i,n,s){var y=s*(1-2*(i+.5)/n),r=Math.sqrt(Math.max(0,1-y*y));return [Math.cos(i*GA)*r,y,Math.sin(i*GA)*r];}
 function layoutSphere(words){
@@ -1015,11 +1015,30 @@ function layoutSphere(words){
   P.forEach(function(q){pos[q.id]=q.p;});
   return pos;
 }
+/* 向きは回転行列で持つので、上下も左右も何周でも回せる */
+function apply(v){var m=SP.M;return [m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];}
+/* 画面の軸（x:右、y:下、z:手前）のまわりに回転ベクトル分だけ回す */
+function turn(wx,wy,wz){
+  var a=Math.hypot(wx,wy,wz);if(a<1e-7)return;
+  var x=wx/a,y=wy/a,z=wz/a,c=Math.cos(a),n=Math.sin(a),t=1-c;
+  var R=[t*x*x+c,t*x*y-n*z,t*x*z+n*y,t*x*y+n*z,t*y*y+c,t*y*z-n*x,t*x*z-n*y,t*y*z+n*x,t*z*z+c],M=SP.M,o=[];
+  for(var i=0;i<3;i++)for(var j=0;j<3;j++)o[i*3+j]=R[i*3]*M[j]+R[i*3+1]*M[3+j]+R[i*3+2]*M[6+j];
+  /* 誤差がたまらないように直交化する */
+  var p=norm([o[0],o[1],o[2]]),d=p[0]*o[3]+p[1]*o[4]+p[2]*o[5],q=norm([o[3]-d*p[0],o[4]-d*p[1],o[5]-d*p[2]]);
+  SP.M=[p[0],p[1],p[2],q[0],q[1],q[2],p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]];
+}
+/* 指定の向きを正面へ近づける。残りの角度を返す */
+function face(v,k){
+  var u=apply(v),s=Math.hypot(u[0],u[1]),a=Math.atan2(s,u[2]);
+  if(a<.004)return 0;
+  if(s<1e-5)turn(0,a*k,0);else turn(u[1]/s*a*k,-u[0]/s*a*k,0);
+  return a;
+}
 function aimAt(ids){
   var x=0,y=0,z=0,first=null;ids.forEach(function(i){var v=SP.pos[i];if(v){first=first||v;x+=v[0];y+=v[1];z+=v[2];}});
   if(!first)return null;
-  if(Math.hypot(x,y,z)<.35){x=first[0];y=first[1];z=first[2];}
-  return [Math.atan2(-x,z),clamp(Math.atan2(y,Math.hypot(x,z)),-.7,.7)];
+  if(Math.hypot(x,y,z)<.35)return first.slice();
+  return norm([x,y,z]);
 }
 function yearSet(i){
   var ys=shownYears(),y=ys[i];if(!y)return [];
@@ -1038,14 +1057,14 @@ function renderNet(){
     var b=document.createElement("button");b.type="button";b.className="sw"+(w.hot?" hot":"");b.textContent=w.label;
     b.addEventListener("click",function(e){
       if(Date.now()-SP.spunAt<350){e.stopPropagation();return;}
-      sel=sel===w.id?"":w.id;SP.touched=true;SP.target=sel?aimAt([w.id]):aimAt(yearSet(year));paint();
+      sel=sel===w.id?"":w.id;SP.vel=null;SP.touched=true;SP.target=sel?aimAt([w.id]):aimAt(yearSet(year));paint();
     });
     b.addEventListener("focus",function(){if(b.matches(":focus-visible")){SP.touched=true;SP.target=aimAt([w.id]);}});
     net.appendChild(b);nodeEls[w.id]=b;b._w=b.offsetWidth||60;
   });
   paint();
   var t=aimAt(sel?[sel]:yearSet(year));
-  if(!SP.touched){if(t){SP.yaw=t[0];SP.pitch=t[1];}SP.target=null;SP.r=SP.goal;}else SP.target=t;
+  if(!SP.touched){SP.M=[1,0,0,0,1,0,0,0,1];SP.vel=null;if(t)face(t,1);SP.target=null;SP.r=SP.goal;}else SP.target=t;
   draw();
   if(!SP.raf)SP.raf=requestAnimationFrame(spin);
 }
@@ -1063,9 +1082,8 @@ function paint(){
   renderTrips(y||null);
 }
 function project(v,k){
-  var cy=Math.cos(SP.yaw),sy=Math.sin(SP.yaw),cp=Math.cos(SP.pitch),sp=Math.sin(SP.pitch);
-  var x=v[0]*cy+v[2]*sy,z0=-v[0]*sy+v[2]*cy,y=v[1]*cp-z0*sp,z=v[1]*sp+z0*cp,f=1+z*.16;
-  return {x:SP.W/2+x*SP.r*k*f,y:SP.H/2+16+y*SP.r*k*f,z:z};
+  var u=apply(v),f=1+u[2]*.16;
+  return {x:SP.W/2+u[0]*SP.r*k*f,y:SP.H/2+16+u[1]*SP.r*k*f,z:u[2]};
 }
 function draw(){
   var c=SP.cx;if(!c)return;
@@ -1097,26 +1115,48 @@ function draw(){
 }
 function spin(now){
   if(!flipped&&Date.now()-SP.spunAt>1600){SP.raf=0;return;}
-  var f=Math.min(3,(now-(SP.last||now))/16.7)||1;SP.last=now;
+  var dt=Math.max(0,Math.min(50,now-(SP.last||now)))||16.7,f=dt/16.7;SP.last=now;
   SP.r+=(SP.goal-SP.r)*(reduce?1:Math.min(1,.09*f));
-  if(SP.target&&!SP.drag){
-    var d=Math.atan2(Math.sin(SP.target[0]-SP.yaw),Math.cos(SP.target[0]-SP.yaw)),e=reduce?1:Math.min(1,.08*f);
-    SP.yaw+=d*e;SP.pitch+=(SP.target[1]-SP.pitch)*e;
-    if(Math.abs(d)<.005&&Math.abs(SP.target[1]-SP.pitch)<.005)SP.target=null;
-  }else if(!SP.touched&&!reduce)SP.yaw+=.0016*f;
+  if(!SP.drag){
+    if(SP.vel){
+      turn(SP.vel[0]*dt,SP.vel[1]*dt,SP.vel[2]*dt);
+      var k=Math.exp(-dt/520);SP.vel=[SP.vel[0]*k,SP.vel[1]*k,SP.vel[2]*k];
+      if(Math.hypot(SP.vel[0],SP.vel[1],SP.vel[2])<.00006)SP.vel=null;
+    }else if(SP.target){if(!face(SP.target,reduce?1:Math.min(1,.08*f)))SP.target=null;}
+    else if(!SP.touched&&!reduce)turn(0,.0016*f,0);
+  }
   draw();SP.raf=requestAnimationFrame(spin);
 }
 (function(){
   var net=$("#net");
-  net.addEventListener("pointerdown",function(e){SP.drag={x:e.clientX,y:e.clientY,id:e.pointerId};SP.moved=0;});
+  net.addEventListener("pointerdown",function(e){
+    SP.vel=null;SP.drag={x:e.clientX,y:e.clientY,id:e.pointerId,log:[]};SP.moved=0;
+  });
   window.addEventListener("pointermove",function(e){
     var g=SP.drag;if(!g||g.id!==e.pointerId)return;
     var dx=e.clientX-g.x,dy=e.clientY-g.y;
     if(SP.moved<=6&&Math.hypot(dx,dy)<=6)return;
-    SP.moved+=Math.hypot(dx,dy);g.x=e.clientX;g.y=e.clientY;SP.touched=true;SP.target=null;
-    SP.yaw+=dx*.008;SP.pitch=clamp(SP.pitch-dy*.008,-1.2,1.2);
+    SP.moved+=Math.hypot(dx,dy);SP.touched=true;SP.target=null;
+    /* 指の下の球面をなぞる：中央は指にそのまま付き、端ほど回りにくくねじれる */
+    var b=net.getBoundingClientRect(),R=Math.max(60,SP.r*1.16);
+    var px=(g.x+dx/2-b.left-SP.W/2)/R,py=(g.y+dy/2-b.top-SP.H/2-16)/R,l=Math.hypot(px,py);
+    if(l>1){px/=l;py/=l;l=1;}
+    var z=Math.sqrt(1-l*l),grip=.25+.75*z;
+    var w=[-dy/R*grip,dx/R*grip,(px*dy-py*dx)/R*(1-z)*.7];
+    g.x=e.clientX;g.y=e.clientY;turn(w[0],w[1],w[2]);
+    g.log.push([e.timeStamp,w]);while(g.log.length>1&&e.timeStamp-g.log[0][0]>90)g.log.shift();
   });
-  function end(){if(SP.drag&&SP.moved>6)SP.spunAt=Date.now();SP.drag=null;}
+  function end(e){
+    var g=SP.drag;if(!g||g.id!==e.pointerId)return;SP.drag=null;
+    if(SP.moved<=6)return;
+    SP.spunAt=Date.now();
+    /* 勢いをつけて離すと、そのまま転がってゆっくり止まる */
+    var n=g.log.length;if(reduce||e.type!=="pointerup"||n<2||e.timeStamp-g.log[n-1][0]>70)return;
+    var T=Math.max(16,g.log[n-1][0]-g.log[0][0]),v=[0,0,0];
+    for(var i=1;i<n;i++)for(var c=0;c<3;c++)v[c]+=g.log[i][1][c]/T;
+    var m=Math.hypot(v[0],v[1],v[2]),cap=.012;if(m>cap)v=v.map(function(x){return x*cap/m;});
+    SP.vel=v;
+  }
   window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
 })();
 var tripsOpen=false,tripsYear="";
@@ -1146,7 +1186,7 @@ function renderTrips(y){
 /* 年の帯：指に追従し、弾くと惰性で流れて、減速しながら年の中央で止まる */
 var wheel=$("#wheel"),ITEM=72,wp=0,wRaf=0,wDrag=null;
 function markYear(){Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===year));});}
-function showYear(i){year=i;sel="";markYear();paint();SP.touched=true;SP.target=aimAt(yearSet(year));}
+function showYear(i){year=i;sel="";SP.vel=null;markYear();paint();SP.touched=true;SP.target=aimAt(yearSet(year));}
 function drawWheel(){
   Array.prototype.forEach.call(wheel.children,function(c,k){
     var d=k-wp,a=Math.abs(d);
