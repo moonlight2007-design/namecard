@@ -1114,7 +1114,7 @@ function spin(now){
     var dx=e.clientX-g.x,dy=e.clientY-g.y;
     if(SP.moved<=6&&Math.hypot(dx,dy)<=6)return;
     SP.moved+=Math.hypot(dx,dy);g.x=e.clientX;g.y=e.clientY;SP.touched=true;SP.target=null;
-    SP.yaw+=dx*.008;SP.pitch=clamp(SP.pitch+dy*.008,-1.2,1.2);
+    SP.yaw+=dx*.008;SP.pitch=clamp(SP.pitch-dy*.008,-1.2,1.2);
   });
   function end(){if(SP.drag&&SP.moved>6)SP.spunAt=Date.now();SP.drag=null;}
   window.addEventListener("pointerup",end);window.addEventListener("pointercancel",end);
@@ -1159,7 +1159,8 @@ function setPos(v){
   var i=clamp(Math.round(wp),0,wheel.children.length-1);
   if(i!==year&&wheel.children.length)showYear(i);
 }
-function stopWheel(){cancelAnimationFrame(wRaf);wRaf=0;}
+function stopWheel(){cancelAnimationFrame(wRaf);wRaf=0;wTo=null;clearTimeout(wIdle);wIdle=0;}
+var wTo=null,wIdle=0;
 /* 指を離した位置から目的の年へ指数的に減速する。tauが大きいほど長く流れる */
 function glide(to,tau){
   stopWheel();
@@ -1171,7 +1172,7 @@ function glide(to,tau){
     setPos(to-(to-from)*k);wRaf=requestAnimationFrame(step);
   })(t0);
 }
-function goYear(i){var n=shownYears().length;if(!n)return;glide(clamp(i,0,n-1),130);}
+function goYear(i){var n=shownYears().length;if(!n)return;glide(clamp(i,0,n-1),170);}
 function renderWheel(){
   stopWheel();wDrag=null;
   var ys=shownYears();wheel.textContent="";
@@ -1202,16 +1203,34 @@ function release(e){
   var max=wheel.children.length-1;
   if(!g.moved&&e.type==="pointerup"){
     var r=wheel.getBoundingClientRect();
-    glide(clamp(Math.round(wp+(e.clientX-r.left-r.width/2)/ITEM),0,max),130);return;
+    glide(clamp(Math.round(wp+(e.clientX-r.left-r.width/2)/ITEM),0,max),170);return;
   }
   var a=g.log[0],b=g.log[g.log.length-1],v=0;
   if(e.type==="pointerup"&&e.timeStamp-b[0]<80&&b[0]>a[0])v=clamp(-(b[1]-a[1])/(b[0]-a[0])/ITEM,-.04,.04);
-  var tau=325,to=clamp(Math.round(wp+v*tau),0,max);
-  glide(to,Math.abs(v)>.002?tau:130);
+  var tau=420,to=clamp(Math.round(wp+v*tau),0,max);
+  glide(to,Math.abs(v)>.002?tau:220);
 }
 wheel.addEventListener("pointerup",release);wheel.addEventListener("pointercancel",release);
-var wheelAt=0;
-wheel.addEventListener("wheel",function(e){e.preventDefault();var d=e.deltaY||e.deltaX;if(d&&Date.now()-wheelAt>120){wheelAt=Date.now();goYear(year+(d>0?1:-1));}},{passive:false});
+/* パソコンのホイールやトラックパッド：段階送りにせず、回した量を滑らかに追いかけ、止めたら近くの年へ寄せる */
+wheel.addEventListener("wheel",function(e){
+  e.preventDefault();
+  var d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d)return;
+  if(e.deltaMode===1)d*=32;
+  var max=wheel.children.length-1;
+  if(wTo===null){
+    stopWheel();wTo=wp;
+    var last=performance.now();
+    wRaf=requestAnimationFrame(function step(now){
+      var dt=Math.max(0,Math.min(50,now-last));last=now;
+      var next=wp+(wTo-wp)*(1-Math.exp(-dt/(reduce?1:110)));
+      if(!wIdle&&Math.abs(wTo-next)<.003){var end=wTo;wTo=null;wRaf=0;setPos(end);return;}
+      setPos(next);wRaf=requestAnimationFrame(step);
+    });
+  }
+  wTo=clamp(wTo+clamp(d,-120,120)/110,0,max);
+  clearTimeout(wIdle);
+  wIdle=setTimeout(function(){wIdle=0;if(wTo!==null)wTo=clamp(d>0?Math.ceil(wTo-.25):Math.floor(wTo+.25),0,max);},170);
+},{passive:false});
 wheel.addEventListener("keydown",function(e){var d=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;if(d){e.preventDefault();goYear(year+d);}});
 function renderBack(){renderWheel();renderNet();}
 
