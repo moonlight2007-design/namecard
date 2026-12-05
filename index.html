@@ -242,6 +242,11 @@ body{background:#232224}
 .wheel::before,.wheel::after{content:"";flex:0 0 calc(50% - 36px);height:1px}
 .yr{flex:0 0 72px;width:72px;height:44px;scroll-snap-align:center;font-family:var(--mono)}
 .place{margin:0;min-height:22px;text-align:center;font-size:13px;line-height:22px;letter-spacing:.1em;color:#f2f1ee}
+/* 惰性で流れる年の帯 */
+.wheel{display:block;overflow:hidden;scroll-snap-type:none;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wheel::before,.wheel::after{display:none}
+.wheel .yr{position:absolute;left:50%;top:4px;margin-left:-36px;font-size:16px;color:#ece4cc;transition:none;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+.wheel .yr[aria-current="true"]{font-size:16px;color:#fff}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -1138,31 +1143,75 @@ function renderTrips(y){
   var hidden=0;
   do{box.removeChild(spans.pop());hidden++;more.textContent="ほか"+hidden+"か所";}while(spans.length&&box.scrollHeight>box.clientHeight+1);
 }
-var wheel=$("#wheel"),ITEM=72,scrollTimer=0;
+/* 年の帯：指に追従し、弾くと惰性で流れて、減速しながら年の中央で止まる */
+var wheel=$("#wheel"),ITEM=72,wp=0,wRaf=0,wDrag=null;
 function markYear(){Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===year));});}
 function showYear(i){year=i;sel="";markYear();paint();SP.touched=true;SP.target=aimAt(yearSet(year));}
-function goYear(i){var n=shownYears().length;if(!n)return;userScroll=false;showYear(clamp(i,0,n-1));wheel.scrollTo({left:year*ITEM,behavior:reduce?"auto":"smooth"});}
+function drawWheel(){
+  Array.prototype.forEach.call(wheel.children,function(c,k){
+    var d=k-wp,a=Math.abs(d);
+    c.style.transform="translate3d("+(d*ITEM*(1-Math.min(a,4)*.025)).toFixed(2)+"px,0,0) scale("+(1.12-Math.min(a,1)*.3-Math.min(a,4)*.03).toFixed(3)+")";
+    c.style.opacity=Math.max(0,1-a*.34).toFixed(3);
+  });
+}
+function setPos(v){
+  wp=v;drawWheel();
+  var i=clamp(Math.round(wp),0,wheel.children.length-1);
+  if(i!==year&&wheel.children.length)showYear(i);
+}
+function stopWheel(){cancelAnimationFrame(wRaf);wRaf=0;}
+/* 指を離した位置から目的の年へ指数的に減速する。tauが大きいほど長く流れる */
+function glide(to,tau){
+  stopWheel();
+  var from=wp,t0=performance.now();
+  if(reduce||Math.abs(to-from)<.001){setPos(to);return;}
+  (function step(now){
+    var k=Math.exp(-Math.max(0,(now||t0)-t0)/tau);
+    if(k*Math.abs(to-from)<.004){wRaf=0;setPos(to);return;}
+    setPos(to-(to-from)*k);wRaf=requestAnimationFrame(step);
+  })(t0);
+}
+function goYear(i){var n=shownYears().length;if(!n)return;glide(clamp(i,0,n-1),130);}
 function renderWheel(){
+  stopWheel();wDrag=null;
   var ys=shownYears();wheel.textContent="";
   if(year<0||year>=ys.length)year=ys.length-1;
   ys.forEach(function(y,i){
     var b=document.createElement("button");b.type="button";b.className="yr";b.tabIndex=-1;b.textContent=y.year;
-    b.addEventListener("click",function(){goYear(i);});
+    b.addEventListener("click",function(e){if(e.detail===0)goYear(i);});
     wheel.appendChild(b);
   });
-  wheel.scrollLeft=Math.max(0,year)*ITEM;markYear();
+  wp=Math.max(0,year);markYear();drawWheel();
 }
-["pointerdown","touchstart"].forEach(function(t){wheel.addEventListener(t,function(){userScroll=true;},{passive:true});});
-wheel.addEventListener("scroll",function(){
-  clearTimeout(scrollTimer);
-  scrollTimer=setTimeout(function(){
-    if(!flipped||!userScroll)return;
-    var i=clamp(Math.round(wheel.scrollLeft/ITEM),0,shownYears().length-1);
-    if(i!==year)showYear(i);
-  },80);
+wheel.addEventListener("pointerdown",function(e){
+  if(e.button>0)return;
+  var moving=!!wRaf;stopWheel();
+  wDrag={id:e.pointerId,x0:e.clientX,p0:wp,moved:moving,log:[[e.timeStamp,e.clientX]]};
+  try{wheel.setPointerCapture(e.pointerId);}catch(x){}
 });
+wheel.addEventListener("pointermove",function(e){
+  var g=wDrag;if(!g||g.id!==e.pointerId)return;
+  var dx=e.clientX-g.x0,max=wheel.children.length-1,p=g.p0-dx/ITEM;
+  if(Math.abs(dx)>5)g.moved=true;
+  if(p<0)p*=.3;else if(p>max)p=max+(p-max)*.3;
+  g.log.push([e.timeStamp,e.clientX]);while(g.log.length>2&&e.timeStamp-g.log[0][0]>100)g.log.shift();
+  setPos(p);
+});
+function release(e){
+  var g=wDrag;if(!g||g.id!==e.pointerId)return;wDrag=null;
+  var max=wheel.children.length-1;
+  if(!g.moved&&e.type==="pointerup"){
+    var r=wheel.getBoundingClientRect();
+    glide(clamp(Math.round(wp+(e.clientX-r.left-r.width/2)/ITEM),0,max),130);return;
+  }
+  var a=g.log[0],b=g.log[g.log.length-1],v=0;
+  if(e.type==="pointerup"&&e.timeStamp-b[0]<80&&b[0]>a[0])v=clamp(-(b[1]-a[1])/(b[0]-a[0])/ITEM,-.04,.04);
+  var tau=325,to=clamp(Math.round(wp+v*tau),0,max);
+  glide(to,Math.abs(v)>.002?tau:130);
+}
+wheel.addEventListener("pointerup",release);wheel.addEventListener("pointercancel",release);
 var wheelAt=0;
-wheel.addEventListener("wheel",function(e){e.preventDefault();var d=e.deltaY||e.deltaX;if(d&&Date.now()-wheelAt>180){wheelAt=Date.now();goYear(year+(d>0?1:-1));}},{passive:false});
+wheel.addEventListener("wheel",function(e){e.preventDefault();var d=e.deltaY||e.deltaX;if(d&&Date.now()-wheelAt>120){wheelAt=Date.now();goYear(year+(d>0?1:-1));}},{passive:false});
 wheel.addEventListener("keydown",function(e){var d=e.key==="ArrowLeft"?-1:e.key==="ArrowRight"?1:0;if(d){e.preventDefault();goYear(year+d);}});
 function renderBack(){renderWheel();renderNet();}
 
