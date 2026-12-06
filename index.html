@@ -805,7 +805,7 @@ function derive(){
 function renderContact(){
   var m=$("#mail"),l=$("#line"),a=String(S.email||"").trim(),id=String(S.line||"").trim();
   m.hidden=!a;m.textContent=a;m.href="mailto:"+encodeURI(a)+"?subject="+encodeURIComponent("名刺を見ました");
-  l.hidden=!id;l.textContent="LINE ID "+id;
+  l.hidden=!id;l.textContent="LINE ID　"+id;
 }
 function staleDays(){
   return Math.max(0,Math.floor((Date.now()-S.updated)/DAY))+(S.demoDays||0);
@@ -1653,7 +1653,7 @@ document.addEventListener("keydown",function(e){
 /* LINE IDは押すとコピー */
 $("#line").addEventListener("click",function(){
   var el=this,id=String(S.line||"").trim();
-  function done(ok){el.textContent=ok?"IDをコピーしました":"LINE ID "+id;setTimeout(renderContact,1600);}
+  function done(ok){el.textContent=ok?"IDをコピーしました":"LINE ID　"+id;setTimeout(renderContact,1600);}
   if(navigator.clipboard)navigator.clipboard.writeText(id).then(function(){done(true);},function(){done(false);});
 });
 ["email","line"].forEach(function(k){$("#c-"+k).addEventListener("input",function(){S[k]=this.value.trim();renderContact();save();});});
