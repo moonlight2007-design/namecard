@@ -258,6 +258,9 @@ html.loading .front .lines{opacity:0!important;transition:none}
 .lineid{font-size:13px;letter-spacing:.06em;min-height:36px;padding:4px 12px;border:0;background:transparent;color:#ece4cc;cursor:pointer;user-select:text;-webkit-user-select:text}
 .lineid:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
 .foot2 [hidden]{display:none}
+/* 編集画面はどのタブでも同じ高さ */
+#sheet .panel{height:92%}
+#sheet .panel>*{flex-shrink:0}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -1411,6 +1414,7 @@ function buildBackForm(){
       body.appendChild(field("年",y.year,function(v){y.year=v;retitle();}));
       body.appendChild(field("住んだ場所",y.place,function(v){y.place=v;retitle();}));
       body.appendChild(field("その年の考え・問い（空欄なら表示しません）",y.thought,function(v){y.thought=v.slice(0,40);}));
+      if(!thoughtReady){var warn=document.createElement("p");warn.className="hint";warn.style.color="#b3261e";warn.textContent="この欄はまだ保存されません。GASのコードを更新して、新バージョンをデプロイしてください。";body.appendChild(warn);}
       body.appendChild(field("旅した場所",y.trips.join("、"),function(v){y.trips=v.split(/[、，,;；\n]+/).map(function(t){return t.trim();}).filter(Boolean);},true));
       body.appendChild(chipSet("この時期に灯る言葉",B.words.filter(function(w){return w.label;}).map(function(w){return [w.id,w.label];}),y.nodeIds));
     },function(){B.years.splice(B.years.indexOf(y),1);}));
@@ -1429,7 +1433,7 @@ function showTab(name){
   ["now","words","years","gravity"].forEach(function(n){$("#tab-"+n).hidden=n!==name;});
   if(name!=="now")buildBackForm();
 }
-document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab);});});
+document.querySelectorAll("[data-tab]").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.tab);$("#sheet .panel").scrollTop=0;});});
 
 /* flip */
 var card=$("#card"),front=$("#front"),back=$("#back"),lastDrag=0;
