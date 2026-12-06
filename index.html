@@ -785,10 +785,9 @@ var updEl=$("#upd");
 var cv=$("#map"),ctx=cv.getContext("2d");
 var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* momentum backdrop: streaks scatter in every direction when the activity side is blurred, and line up into one stream as it sharpens */
-var fv=$("#flow"),fx=fv.getContext("2d"),FW=0,FH=0,FM=90,fp=[],lastNow=0;
-function gauss(){var u=Math.random()||1e-6,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v);}
-for(var fi=0;fi<FM;fi++)fp.push({x:Math.random(),y:Math.random(),g:gauss(),h:gauss()});
+/* 活動：溶液中の鎖のようにゆっくり揺蕩い、活動側へ寄せるほどほどけて、奥から手前へ流れる直線になる */
+var fv=$("#flow"),fx=fv.getContext("2d"),FW=0,FH=0,lastNow=0,flowTime=0,flowRun=0,CHAINS=46,SEG=30;
+function rnd(i,k){var s=Math.sin(i*127.1+k*311.7)*43758.5453;return s-Math.floor(s);}
 function resizeFlow(){
   var r=fv.parentElement.getBoundingClientRect();
   FW=r.width;FH=r.height;
@@ -796,24 +795,38 @@ function resizeFlow(){
 }
 function drawFlow(now){
   if(!FW||!FH)return;
-  var dt=lastNow?Math.min(0.05,(now-lastNow)/1000):0.016;
-  lastNow=now;if(reduce)dt=0;
-  fx.setTransform(dpr,0,0,dpr,0,0);fx.clearRect(0,0,FW,FH);
-  var spread=3.1*Math.pow(1-tt,1.4)+0.03;
-  fx.lineCap="round";fx.lineWidth=1.6;
-  fx.strokeStyle="rgba(242,241,238,"+(0.1+0.12*tt).toFixed(2)+")";
-  fx.beginPath();
-  for(var i=0;i<FM;i++){
-    var p=fp[i],ang=-0.45+p.g*spread*0.6;
-    var sp=Math.max(8,(60+40*tt)*(1+0.35*(1-tt)*p.h));
-    var cx=Math.cos(ang),sy=Math.sin(ang);
-    p.x+=cx*sp*dt/FW;p.y+=sy*sp*dt/FH;
-    if(p.x>1.05)p.x=-0.05;else if(p.x<-0.05)p.x=1.05;
-    if(p.y>1.05)p.y=-0.05;else if(p.y<-0.05)p.y=1.05;
-    var X=p.x*FW,Y=p.y*FH,L=sp*0.45;
-    fx.moveTo(X,Y);fx.lineTo(X-cx*L,Y-sy*L);
+  var dt=lastNow?Math.min(.05,(now-lastNow)/1000):.016;lastNow=now;if(reduce)dt=0;
+  flowTime+=dt;flowRun+=dt*(.0375+.3*tt*tt);
+  var t=tt,e=t*t*(3-2*t),time=flowTime,u0=clamp(FW/390,.9,1.7),list=[];
+  for(var i=0;i<CHAINS;i++){
+    var R=function(k){return rnd(i,k)*6.2832;};
+    var sway=function(k){return .72*Math.sin(time*(.09+rnd(i,k)*.13)+R(k+1))+.25*Math.sin(time*(.21+rnd(i,k+2)*.17)+R(k+3));};
+    var wx=sway(30),wy=sway(34),wz=sway(38);
+    var raw=rnd(i,61)+flowRun*(.55+.3*rnd(i,62)),u=raw-Math.floor(raw),g=1/(1.55-.75*(2*u-1)),run=(g-.435)/.815;
+    var y0=FH*(.17+((i*.618034)%1)*.94),endY=y0-FH*.22*run+(y0-FH*.53)*.25*run,endX=FW*(-.38+rnd(i,63)*1.23+.64*run);
+    var Z=wz*(1-e)+(2*u-1)*e,near=clamp((Z+1)/2,0,1);
+    var lean=Math.atan2(-90,250)+(endY-FH*.53)*.0011,a0=R(21),turn=Math.atan2(Math.sin(a0-lean),Math.cos(a0-lean));
+    var p1=R(22)+.9*Math.sin(time*.27+R(23)),p2=R(24)+1.1*Math.sin(time*.35+R(25)),p3=R(26)+.8*Math.sin(time*.23+R(27));
+    var step=88/SEG,P=[[0,0,0]],sx=0,sy=0,sz=0;
+    for(var j=0;j<SEG;j++){
+      var a=lean+(1-e)*(turn+1.35*Math.sin(j*.19+p1)+.55*Math.sin(j*.33+p2)),b=(1-e)*.65*Math.sin(j*.21+p3),q=P[j];
+      P.push([q[0]+Math.cos(a)*Math.cos(b)*step,q[1]+Math.sin(a)*Math.cos(b)*step,q[2]+Math.sin(b)*step]);
+    }
+    P.forEach(function(v){sx+=v[0];sy+=v[1];sz+=v[2];});sx/=P.length;sy/=P.length;sz/=P.length;
+    var X=FW*(.5+wx*.46)*(1-e)+endX*e,Y=FH*(.52+wy*.42)*(1-e)+endY*e,scale=((.55+near*.85)*(1-e)+g*1.25*e)*u0,top=1e9;
+    var xy=P.map(function(v){var f=scale*(1+(1-e)*(v[2]-sz)/160),py=Y+(v[1]-sy)*f;top=Math.min(top,py);return [X+(v[0]-sx)*f,py];});
+    var life=clamp(Math.min(u*6,(1-u)*8),0,1),fade=1-Math.min(1,e*3)*(1-life);
+    list.push({z:Z,xy:xy,push:Math.max(0,3-top),w:.5+near*near*2.4,o:(.07+near*.38)*(.85+t*.35)*fade});
   }
-  fx.stroke();
+  list.sort(function(a,b){return a.z-b.z;});
+  fx.setTransform(dpr,0,0,dpr,0,0);fx.clearRect(0,0,FW,FH);
+  fx.lineCap="round";fx.lineJoin="round";fx.strokeStyle="#ece4cc";
+  list.forEach(function(h){
+    fx.globalAlpha=h.o;fx.lineWidth=h.w;fx.beginPath();
+    h.xy.forEach(function(v,j){if(j)fx.lineTo(v[0],v[1]+h.push);else fx.moveTo(v[0],v[1]+h.push);});
+    fx.stroke();
+  });
+  fx.globalAlpha=1;
 }
 
 /* observation state */
@@ -936,39 +949,29 @@ function resize(){
 }
 if(window.ResizeObserver){new ResizeObserver(resize).observe($("#paneA"));new ResizeObserver(resizeFlow).observe($("#paneB"));}
 window.addEventListener("resize",function(){resize();resizeFlow();});
-/* 抽象的な観測雲：地図や緯度経度の描画は行わない */
+/* 位置：奥行きのある粒の雲。位置側でぎゅっと集まり、活動側へ寄せると立体的に広がる */
+var gz=new Float32Array(N);for(var zi=0;zi<N;zi++)gz[zi]=gauss3();
+function gauss3(){var u=Math.random()||1e-6,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v);}
+var cloudSpin=0,cloudAt=0;
 function drawMap(now){
   if(!W||!H)return;
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,W,H);
-  var days=staleDays();
-  var m=Math.min(W,H);
-  /* 位置100%で一点に収束、位置0%で画面全体へ拡散 */
-  var spread=Math.pow(tt,1.45);
-  var sigma=1.8 + m*0.55*spread + Math.min(days,90)*0.8;
-  var cx=W*0.5,cy=H*0.52;
-  /* 濃淡のある柔らかな中心の光。曖昧になるほど消える */
-  var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(28,sigma*1.35));
-  glow.addColorStop(0,"rgba(236,228,204,"+(0.10*(1-spread)).toFixed(3)+")");
-  glow.addColorStop(1,"rgba(236,228,204,0)");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle="#ece4cc";
+  var dt=cloudAt?Math.min(.05,(now-cloudAt)/1000):.016;cloudAt=now;
+  if(!reduce)cloudSpin+=dt*.15;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var m=Math.min(W,H),k2=tt*tt,sigma=7+m*.36*k2+Math.min(staleDays(),90)*.8;
+  var cx=W*.54,cy=H*.53,limit=Math.max(30,H-cy-8),c=Math.cos(cloudSpin),n=Math.sin(cloudSpin);
+  var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(34,sigma*1.5));
+  glow.addColorStop(0,"rgba(236,228,204,"+(.16*(1-tt)).toFixed(3)+")");glow.addColorStop(1,"rgba(236,228,204,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);ctx.fillStyle="#ece4cc";
   for(var k=0;k<N;k++){
-    var drift=reduce?0:Math.sin(now/1200+k*0.71)*Math.min(3,sigma*0.025);
-    var x=cx+gx[k]*sigma+drift;
-    var y=cy+gy[k]*sigma+(reduce?0:Math.cos(now/1300+k*0.91)*Math.min(3,sigma*0.025));
-    pts[2*k]=x;pts[2*k+1]=y;
-    var radius=1.0+0.45*(1-spread);
-    ctx.globalAlpha=0.28+0.46*(1-spread)+0.12*(k%5)/5;
-    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+    var x=gx[k]*c+gz[k]*n,z=clamp(-gx[k]*n+gz[k]*c,-2.4,2.4),f=1/(1-z*.2),dy=gy[k]*sigma*.74*f;
+    /* 下の境界は越えず、手前で詰まる */
+    if(dy>0)dy=limit*Math.tanh(dy/limit);
+    ctx.globalAlpha=clamp((.46+z*.26)*(1-tt*.4),.05,1);
+    ctx.beginPath();ctx.arc(cx+x*sigma*f,cy+dy,Math.max(.4,(1.15+z*.6)*f*(1-tt*.2)),0,6.2832);ctx.fill();
   }
   ctx.globalAlpha=1;
-  /* 明確な観測位置を示す核は、拡散とともに薄れる */
-  ctx.fillStyle="rgba(236,228,204,"+(0.92*(1-spread)).toFixed(3)+")";
-  ctx.beginPath();ctx.arc(cx,cy,2.4,0,Math.PI*2);ctx.fill();
-  ctx.globalAlpha=1;
 }
-
 /* main loop */
 function frame(now){
   if(!interacted&&!reduce)tTarget=0.5+0.5*Math.sin(now/6500);
@@ -1012,7 +1015,7 @@ function pairs(words){
   return out;
 }
 /* 裏面：粒でできた球。重力は球面上の地域、年を変えると球の大きさと灯る言葉が変わる */
-var GA=Math.PI*(3-Math.sqrt(5)),SP={W:0,H:0,M:[1,0,0,0,1,0,0,0,1],vel:null,r:0,goal:0,target:null,touched:false,drag:null,moved:0,spunAt:0,pos:{},links:[],words:[],lit:null,cv:null,cx:null,raf:0,last:0};
+var GA=Math.PI*(3-Math.sqrt(5)),SP={W:0,H:0,M:[1,0,0,0,1,0,0,0,1],vel:null,idle:[0,.000096,0],rest:0,r:0,goal:0,target:null,touched:false,drag:null,moved:0,spunAt:0,pos:{},links:[],words:[],lit:null,cv:null,cx:null,raf:0,last:0};
 function norm(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];}
 function fib(i,n,s){var y=s*(1-2*(i+.5)/n),r=Math.sqrt(Math.max(0,1-y*y));return [Math.cos(i*GA)*r,y,Math.sin(i*GA)*r];}
 function layoutSphere(words){
@@ -1135,6 +1138,8 @@ function draw(){
   });
   c.globalAlpha=1;
 }
+var IDLE=.000096;
+function drift(v){var l=Math.hypot(v[0],v[1],v[2]);if(l>1e-9)SP.idle=[v[0]/l*IDLE,v[1]/l*IDLE,v[2]/l*IDLE];}
 function spin(now){
   if(!flipped&&Date.now()-SP.spunAt>1600){SP.raf=0;return;}
   var dt=Math.max(0,Math.min(50,now-(SP.last||now)))||16.7,f=dt/16.7;SP.last=now;
@@ -1143,9 +1148,13 @@ function spin(now){
     if(SP.vel){
       turn(SP.vel[0]*dt,SP.vel[1]*dt,SP.vel[2]*dt);
       var k=Math.exp(-dt/520);SP.vel=[SP.vel[0]*k,SP.vel[1]*k,SP.vel[2]*k];
-      if(Math.hypot(SP.vel[0],SP.vel[1],SP.vel[2])<.00006)SP.vel=null;
-    }else if(SP.target){if(!face(SP.target,reduce?1:Math.min(1,.08*f)))SP.target=null;}
-    else if(!SP.touched&&!reduce)turn(0,.0016*f,0);
+      /* 勢いが漂いの速さまで落ちたら、その向きのまま漂い続ける */
+      if(Math.hypot(SP.vel[0],SP.vel[1],SP.vel[2])<=IDLE){drift(SP.vel);SP.vel=null;SP.rest=0;}
+    }else if(SP.target){if(!face(SP.target,reduce?1:Math.min(1,.08*f))){SP.target=null;SP.rest=Date.now()+3500;}}
+    else if(!reduce&&!sel){
+      var ramp=SP.rest?clamp((Date.now()-SP.rest)/1500,0,1):1;
+      if(ramp>0)turn(SP.idle[0]*dt*ramp,SP.idle[1]*dt*ramp,SP.idle[2]*dt*ramp);
+    }
   }
   draw();SP.raf=requestAnimationFrame(spin);
 }
@@ -1170,8 +1179,8 @@ function spin(now){
   });
   function end(e){
     var g=SP.drag;if(!g||g.id!==e.pointerId)return;SP.drag=null;
-    if(SP.moved<=6)return;
-    SP.spunAt=Date.now();
+    if(SP.moved<=6){SP.rest=Date.now()+2000;return;}
+    SP.spunAt=Date.now();SP.rest=Date.now()+2000;if(g.log.length)drift(g.log[g.log.length-1][1]);
     /* 勢いをつけて離すと、そのまま転がってゆっくり止まる */
     var n=g.log.length;if(reduce||e.type!=="pointerup"||n<2||e.timeStamp-g.log[n-1][0]>70)return;
     var T=Math.max(16,g.log[n-1][0]-g.log[0][0]),v=[0,0,0];
@@ -1208,7 +1217,7 @@ function renderTrips(y){
 /* 年の帯：指に追従し、弾くと惰性で流れて、減速しながら年の中央で止まる */
 var wheel=$("#wheel"),ITEM=72,wp=0,wRaf=0,wDrag=null;
 function markYear(){Array.prototype.forEach.call(wheel.children,function(c,k){c.setAttribute("aria-current",String(k===year));});}
-function showYear(i){year=i;sel="";SP.vel=null;markYear();paint();SP.touched=true;SP.target=aimAt(yearSet(year));}
+function showYear(i){year=i;sel="";SP.vel=null;SP.rest=Date.now()+1500;markYear();paint();SP.touched=true;SP.target=aimAt(yearSet(year));}
 function drawWheel(){
   Array.prototype.forEach.call(wheel.children,function(c,k){
     var d=k-wp,a=Math.abs(d);
@@ -1402,7 +1411,7 @@ function flip(on){
   if(on!==flipped){halfTurns++;card.style.transform="rotateY("+halfTurns*180+"deg)";}
   flipped=on;card.classList.toggle("flipped",on);
   front.inert=on;back.inert=!on;
-  if(on){sel="";year=-1;SP.touched=false;renderBack();}
+  if(on){sel="";year=-1;SP.touched=false;SP.rest=0;SP.idle=[0,IDLE,0];renderBack();}
   setTimeout(function(){(on?back:front).focus({preventScroll:true});},1450);
 }
 front.addEventListener("click",function(e){
