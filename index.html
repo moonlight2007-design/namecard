@@ -207,7 +207,7 @@ body{background:#232224}
 .front .tag{left:24px}.front .a .out,.front .b .out{left:24px;right:24px}
 .front .out{text-shadow:0 0 10px var(--pane-a)}
 .front .line span{overflow-wrap:anywhere}
-.front .rail{margin:18px 32px calc(30px + env(safe-area-inset-bottom,0px));color:#f2f1ee}
+.front .rail{margin:18px 32px calc(14px + env(safe-area-inset-bottom,0px));color:#f2f1ee}
 .front .rail::before{background:#ece4cc}
 .front .rail .lbl{top:44px;bottom:auto}
 .front .handle{border-color:#ece4cc;background:#232224}.front .handle::after{background:#ece4cc}
@@ -251,6 +251,13 @@ body{background:#232224}
 .line span.ph.loose u{white-space:normal}
 .grip{flex:none;width:40px;height:40px;padding:0;border:0;background:transparent;color:var(--muted);font-size:20px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .row.moving{background:rgba(127,127,127,.2);border-radius:10px}.row.moving .grip{cursor:grabbing}
+.front .lines{transition:opacity .6s}
+html.loading .front .lines{opacity:0!important;transition:none}
+.foot2{display:flex;flex-direction:column;align-items:center}
+.foot2 .addr{padding:12px 12px 6px}
+.lineid{font-size:13px;letter-spacing:.06em;min-height:36px;padding:4px 12px;border:0;background:transparent;color:#ece4cc;cursor:pointer;user-select:text;-webkit-user-select:text}
+.lineid:focus-visible{outline:1px solid #ece4cc;border-radius:8px}
+.foot2 [hidden]{display:none}
 </style></head><body>
 
 <div class="scene"><div class="card" id="card">
@@ -287,8 +294,6 @@ body{background:#232224}
 
 
   <div class="rail" id="rail">
-    <span class="lbl s mono">位置</span>
-    <span class="lbl e mono">活動</span>
     <div class="handle" id="handle" role="slider" tabindex="0" aria-label="観測の向き：位置を見るか、活動を見るか" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
   </div>
 
@@ -303,7 +308,7 @@ body{background:#232224}
       <div class="tripw"><div class="trips" id="trips" aria-live="polite"></div></div>
       <div class="dial"><div class="wheel" id="wheel" tabindex="0" aria-label="年。左右にスライドして変えます"></div></div>
       <p class="place" id="place" aria-live="polite"></p>
-      <div class="foot2"><a class="addr mono" id="mail" target="_blank" rel="noopener"></a></div>
+      <div class="foot2"><a class="addr mono" id="mail" target="_blank" rel="noopener"></a><button type="button" class="lineid mono" id="line" aria-live="polite"></button></div>
     </div>
   </div></div>
 </div>
@@ -338,6 +343,14 @@ body{background:#232224}
         <button class="btn" id="addAct" type="button">活動を追加</button>
         <span class="pct mono" id="actCount"></span>
       </div>
+    </section>
+
+    <section>
+      <h3>連絡先</h3>
+      <p class="hint">裏面の下に表示します。空欄にした項目は表示しません。公開ページなので、誰でも見られます。</p>
+      <p class="hint" id="contactOld" hidden><strong>連絡先を保存するには、GASのコードを更新して新バージョンをデプロイしてください。</strong></p>
+      <div class="fld"><label for="c-email">メールアドレス</label><input type="text" id="c-email" class="full" inputmode="email" autocapitalize="off" autocomplete="off"></div>
+      <div class="fld"><label for="c-line">LINE ID</label><input type="text" id="c-line" class="full" autocapitalize="off" autocomplete="off"></div>
     </section>
 
     <details class="fixed">
@@ -672,12 +685,13 @@ var GAS_URL="https://script.google.com/macros/s/AKfycbwT1CI7CDMxYvgzJrA-NhJRgllI
 var KEY="murai-lp-proto-v1";
 var ADMIN_PW="";
 function sample(){return {sample:false,
-  places:[{q:"大阪",w:100,country:""}],
+  places:[{q:"京都",w:100,country:""}],
   belief:"遊びながら社会と関わる",
   style:"都会＋X（地域・海外）の多拠点生活",
   domains:["学ぶ","旅する","つなぐ","つくる","あそぶ"],
   acts:[{q:"長門滞在"},{q:"旅するZEN大生"},{q:"佐渡企画"}],
   kw:"麻雀・旅行・食べ歩き・哲学・数学・ジャグリング・地域創生・ZEN大学",
+  email:["moonlight2007","gmail.com"].join("@"),line:"53820509",
   updated:Date.now(),demoDays:0};}
 var MAX_ACTS=12,MAX_DOMS=8;
 function normalizeState(raw){
@@ -688,6 +702,8 @@ function normalizeState(raw){
   d.places[0].w=100;
   if(Array.isArray(raw.acts))d.acts=raw.acts.slice(0,MAX_ACTS).map(function(a){return {q:String(a&&a.q||"")};});
   if(typeof raw.kw==="string")d.kw=raw.kw;
+  if(typeof raw.email==="string")d.email=raw.email.slice(0,100);
+  if(typeof raw.line==="string")d.line=raw.line.slice(0,40);
   if(typeof raw.belief==="string")d.belief=raw.belief;
   if(typeof raw.style==="string")d.style=raw.style;
   if(Array.isArray(raw.domains))d.domains=raw.domains.slice(0,MAX_DOMS).map(String);
@@ -696,8 +712,13 @@ function normalizeState(raw){
   d.sample=!!raw.sample;
   return d;
 }
-var S=null;
-try{S=normalizeState(JSON.parse(localStorage.getItem(KEY)));}catch(e){S=sample();}
+var S=null,cached=null;
+try{cached=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+S=normalizeState(cached);
+/* 初めて開く端末では、最新データが届くまで文字を伏せてからふわっと出す */
+if(!cached)document.documentElement.classList.add("loading");
+function loaded(){document.documentElement.classList.remove("loading");}
+setTimeout(loaded,4000);
 var saveTimer=null;
 function setSyncStatus(txt){
   var el=document.getElementById("syncStatus");
@@ -727,6 +748,7 @@ window.addEventListener("beforeunload",function(e){if(saving||(ADMIN_PW&&backRev
 function fetchRemote(){
   return fetch(GAS_URL+"?t="+Date.now()).then(function(r){return r.json();}).then(function(data){
     if(!data||data.ok===false)throw Error("backend");
+    if(data.version===3)contactReady=!!data.contact;
     if(data.version===3&&!unlocked)setBackData(data.back);
     return data;
   });
@@ -738,7 +760,7 @@ function applyState(data){
   derive();
 }
 function loadRemote(){
-  fetchRemote().then(function(data){if(!unlocked)applyState(data);}).catch(function(){});
+  fetchRemote().then(function(data){if(!unlocked)applyState(data);loaded();}).catch(loaded);
 }
 
 /* derived state */
@@ -774,6 +796,13 @@ function derive(){
     cl[k]=c;
   }
   keyA="";keyB="";
+  renderContact();
+}
+/* 裏面の連絡先。空欄の項目は表示しない */
+function renderContact(){
+  var m=$("#mail"),l=$("#line"),a=String(S.email||"").trim(),id=String(S.line||"").trim();
+  m.hidden=!a;m.textContent=a;m.href="mailto:"+encodeURI(a)+"?subject="+encodeURIComponent("名刺を見ました");
+  l.hidden=!id;l.textContent="LINE ID "+id;
 }
 function staleDays(){
   return Math.max(0,Math.floor((Date.now()-S.updated)/DAY))+(S.demoDays||0);
@@ -786,7 +815,7 @@ var cv=$("#map"),ctx=cv.getContext("2d");
 var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* 活動：溶液中の鎖のようにゆっくり揺蕩い、活動側へ寄せるほどほどけて、奥から手前へ流れる直線になる */
-var fv=$("#flow"),fx=fv.getContext("2d"),FW=0,FH=0,lastNow=0,flowTime=0,flowRun=0,CHAINS=46,SEG=30;
+var fv=$("#flow"),fx=fv.getContext("2d"),FW=0,FH=0,lastNow=0,flowTime=0,flowRun=0,CHAINS=46,SEG=30,FLOW_SLOPE=.12;
 function rnd(i,k){var s=Math.sin(i*127.1+k*311.7)*43758.5453;return s-Math.floor(s);}
 function resizeFlow(){
   var r=fv.parentElement.getBoundingClientRect();
@@ -803,9 +832,9 @@ function drawFlow(now){
     var sway=function(k){return .72*Math.sin(time*(.09+rnd(i,k)*.13)+R(k+1))+.25*Math.sin(time*(.21+rnd(i,k+2)*.17)+R(k+3));};
     var wx=sway(30),wy=sway(34),wz=sway(38);
     var raw=rnd(i,61)+flowRun*(.55+.3*rnd(i,62)),u=raw-Math.floor(raw),g=1/(1.55-.75*(2*u-1)),run=(g-.435)/.815;
-    var y0=FH*(.17+((i*.618034)%1)*.94),endY=y0-FH*.22*run+(y0-FH*.53)*.25*run,endX=FW*(-.38+rnd(i,63)*1.23+.64*run);
+    var y0=FH*(.17+((i*.618034)%1)*.94),endX=FW*(-.38+rnd(i,63)*1.23+.64*run),endY=y0-FLOW_SLOPE*FW*.64*(run-.5);
     var Z=wz*(1-e)+(2*u-1)*e,near=clamp((Z+1)/2,0,1);
-    var lean=Math.atan2(-90,250)+(endY-FH*.53)*.0011,a0=R(21),turn=Math.atan2(Math.sin(a0-lean),Math.cos(a0-lean));
+    var lean=Math.atan(-FLOW_SLOPE),a0=R(21),turn=Math.atan2(Math.sin(a0-lean),Math.cos(a0-lean));
     var p1=R(22)+.9*Math.sin(time*.27+R(23)),p2=R(24)+1.1*Math.sin(time*.35+R(25)),p3=R(26)+.8*Math.sin(time*.23+R(27));
     var step=88/SEG,P=[[0,0,0]],sx=0,sy=0,sz=0;
     for(var j=0;j<SEG;j++){
@@ -988,7 +1017,7 @@ var gravityReady=true;
 var SEED={"words":[{"id":"w1","label":"北海道大学","domains":["learn"],"links":["w2","w20"],"hot":false},{"id":"w2","label":"化学","domains":["learn"],"links":["w3"],"hot":false},{"id":"w3","label":"数学","domains":["learn"],"links":["w4","w5"],"hot":false},{"id":"w4","label":"物理","domains":["learn"],"links":[],"hot":false},{"id":"w5","label":"ZEN大学","domains":["learn"],"links":["w8","w23"],"hot":false},{"id":"w6","label":"DX","domains":["work"],"links":["w16"],"hot":false},{"id":"w7","label":"法人営業","domains":["work"],"links":["w6","w2"],"hot":false},{"id":"w8","label":"AI社会における生き方","domains":["work"],"links":["w23"],"hot":false},{"id":"w9","label":"ジャグリング","domains":["body"],"links":["w3","w4","w19"],"hot":false},{"id":"w10","label":"宗教観","domains":["inner"],"links":["w4","w13"],"hot":false},{"id":"w11","label":"現代アート","domains":["inner"],"links":["w10","w12"],"hot":false},{"id":"w12","label":"シンプル","domains":["inner"],"links":[],"hot":false},{"id":"w13","label":"座禅","domains":["inner"],"links":["w14","w12"],"hot":false},{"id":"w14","label":"サウナ・銭湯","domains":["inner"],"links":["w12"],"hot":false},{"id":"w15","label":"ドライブスルー婚","domains":["inner"],"links":["w12","w24"],"hot":false},{"id":"w16","label":"謎解き","domains":["play"],"links":["w17"],"hot":false},{"id":"w17","label":"レトロゲーム","domains":["play"],"links":[],"hot":false},{"id":"w18","label":"麻雀","domains":["play"],"links":["w3","w16","w17"],"hot":false},{"id":"w19","label":"大道芸","domains":["body"],"links":["w7"],"hot":false},{"id":"w20","label":"yosakoiソーラン","domains":["body"],"links":["w19","w21","w23"],"hot":false},{"id":"w21","label":"サッカー","domains":["body"],"links":["w22"],"hot":false},{"id":"w22","label":"フットサル","domains":["body"],"links":[],"hot":false},{"id":"w23","label":"地域活性化プログラム","domains":["travel"],"links":[],"hot":false},{"id":"w24","label":"旅行","domains":["travel"],"links":["w25","w27","w28"],"hot":false},{"id":"w25","label":"多拠点生活","domains":["travel"],"links":["w23"],"hot":false},{"id":"w26","label":"乗り物","domains":["travel"],"links":["w24","w25"],"hot":false},{"id":"w27","label":"B級スポット","domains":["travel"],"links":["w28"],"hot":false},{"id":"w28","label":"食べ歩き","domains":["travel"],"links":[],"hot":false}],"years":[{"id":"y1990","year":"1990","place":"小田原","trips":[],"nodeIds":[]},{"id":"y2001","year":"2001","place":"札幌","trips":[],"nodeIds":["w1","w2","w20"]},{"id":"y2007","year":"2007","place":"名古屋","trips":[],"nodeIds":["w7","w2"]},{"id":"y2015","year":"2015","place":"大阪","trips":[],"nodeIds":["w7"]},{"id":"y2017","year":"2017","place":"東京","trips":[],"nodeIds":["w7","w6"]},{"id":"y2025","year":"2025","place":"北京・上海","trips":[],"nodeIds":["w5","w3","w4","w8"]}]};
 var BKEY="murai-lp-back-v3",B=null,backRev=0,savedRev=0,flipped=false;
 var sel="",year=-1,userScroll=false,nodeEls={};
-var thoughtReady=true;
+var thoughtReady=true,contactReady=true;
 function validBack(d){return d&&Array.isArray(d.words)&&Array.isArray(d.years);}
 function cleanBack(d){
   var g=Array.isArray(d.domains)?d.domains:DEFAULT_GRAVITY;
@@ -1101,7 +1130,7 @@ function paint(){
   var max=Math.min(SP.W*.4,(SP.H-110)*.46);
   SP.goal=max*(n>1?.66+.34*Math.max(0,year)/(n-1):1);
   Object.keys(nodeEls).forEach(function(id){var c=nodeEls[id].classList;c.toggle("on",!!(lit&&lit[id]));c.toggle("me",sel===id);nodeEls[id].setAttribute("aria-pressed",String(sel===id));});
-  var th=$("#thought"),text=y?y.thought:"";
+  var th=$("#thought"),text=y?(y.thought||(year===n-1?String(S.belief||"").trim():"")):"";
   if(th&&th.textContent!==text){th.textContent=text;th.classList.remove("in");void th.offsetWidth;th.classList.add("in");}
   $("#place").textContent=y?y.place:"";
   renderTrips(y||null);
@@ -1132,7 +1161,7 @@ function draw(){
     if(show)used.push([x,y,w]);
     var o=show?(q.on?.75+.25*Math.max(0,p.z):(SP.lit?.14+.24*Math.max(0,p.z):.35+.55*Math.max(0,p.z))):0;
     b.style.transform="translate("+(x-w/2).toFixed(1)+"px,"+(y-14).toFixed(1)+"px) scale("+(.86+.18*Math.max(0,p.z)).toFixed(3)+")";
-    b.style.opacity=o.toFixed(2);b.style.zIndex=Math.round((p.z+1)*100);b.style.pointerEvents=show?"auto":"none";
+    b.style.opacity=o.toFixed(2);b.style.zIndex=Math.round((p.z+1)*100);b.style.pointerEvents=show?"auto":"none";if(b.tabIndex!==(show?0:-1))b.tabIndex=show?0:-1;
     dot(p,q.on?(q.w.hot?4:3):1.6,front?(q.on?1:.5):.16);
     if(q.on&&front){c.globalAlpha=.14;c.beginPath();c.arc(p.x,p.y,q.w.hot?11:8,0,6.2832);c.fill();}
   });
@@ -1529,6 +1558,7 @@ function buildForm(){
   $("#addAct").hidden=S.acts.length>=MAX_ACTS;
   $("#actCount").textContent=S.acts.length+" / "+MAX_ACTS;
   $("#addDom").hidden=S.domains.length>=MAX_DOMS;
+  $("#c-email").value=S.email||"";$("#c-line").value=S.line||"";$("#contactOld").hidden=contactReady;
   $("#belief").value=S.belief||"";
   $("#style").value=S.style||"";
   days.value=String(S.demoDays||0);daysOut.textContent=days.value;
@@ -1616,8 +1646,13 @@ document.addEventListener("keydown",function(e){
   if(!gate.hidden)closeGate();else if(!sheet.hidden)closeSheet();
 });
 
-var addr=["moonlight2007","gmail.com"].join("@"),mailEl=document.getElementById("mail");
-mailEl.textContent=addr;mailEl.href="mailto:"+addr+"?subject="+encodeURIComponent("名刺を見ました");
+/* LINE IDは押すとコピー */
+$("#line").addEventListener("click",function(){
+  var el=this,id=String(S.line||"").trim();
+  function done(ok){el.textContent=ok?"IDをコピーしました":"LINE ID "+id;setTimeout(renderContact,1600);}
+  if(navigator.clipboard)navigator.clipboard.writeText(id).then(function(){done(true);},function(){done(false);});
+});
+["email","line"].forEach(function(k){$("#c-"+k).addEventListener("input",function(){S[k]=this.value.trim();renderContact();save();});});
 /* 裏があることを一度だけ傾いて知らせる */
 setTimeout(function(){if(!flipped&&sheet.hidden&&gate.hidden&&!reduce)card.classList.add("peek");},2800);
 card.addEventListener("animationend",function(e){if(e.target===card)card.classList.remove("peek");});
